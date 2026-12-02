@@ -230,6 +230,11 @@ body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-s
 .msel-item:hover{background:rgba(17,17,17,.05);}
 .msel-item input{flex-shrink:0;}
 .msel-allitem{font-weight:600;}
+/* [2026-12-02] 필터 목록 안 검색칸 (항목이 많을 때) */
+.msel-find{display:flex;gap:4px;padding:2px 2px 6px;position:sticky;top:-6px;background:#fff;z-index:1;}
+.msel-find input{flex:1;min-width:0;border:1px solid var(--border-strong);border-radius:6px;padding:5px 8px;font:400 12.5px/1.2 'Pretendard',sans-serif;}
+.msel-find button{flex:none;border:1px solid var(--border-strong);background:#111;color:#fff;border-radius:6px;padding:0 8px;font:600 11.5px/1 'Pretendard',sans-serif;cursor:pointer;}
+.msel-item.hide{display:none;}
 .msel-sep{height:1px;background:var(--border-default);margin:4px 2px;}
 /* [2026-08-24] "선택 없음" 상태를 눈에 띄게 - 결과가 0건인데 원인이 안 보이던 문제 */
 .msel-btn.empty{border-color:var(--color-error-fg);color:var(--color-error-fg);background:rgba(212,47,82,.06);font-weight:600;}
@@ -765,10 +770,8 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <button class="btn-file" id="bj-exportBtn">엑셀로 내려받기</button>
           <span class="bj-review-ctl" style="color:var(--text-tertiary)">바오지 기준 :</span>
           <!-- [2026-10-21 검토사본] 새 발주 규칙: 보유일수 = (현재고+입고예정) ÷ 하루판매 -->
-          <label class="bj-review-ctl" for="bj-needDays" title="보유일수가 이 값 미만이면 발주필요">발주필요 &lt;<input type="number" id="bj-needDays" min="1" max="365" step="5" value="60">일</label>
-          <label class="bj-review-ctl" for="bj-reviewDays" title="보유일수가 발주필요 기준 이상 ~ 이 값 미만이면 발주검토 (수량은 표시하지 않음)">발주검토 &lt;<input type="number" id="bj-reviewDays" min="0" max="365" step="5" value="90">일</label>
-          <!-- [2026-11-18] 목표 보유일수(리드타임 포함). 발주필요수량 = 하루판매 × 목표 − 보유 -->
-          <label class="bj-review-ctl" for="bj-goalDays" title="발주필요수량 = 하루판매 × 목표 보유일수 − 보유(현재고+입고예정), 반올림. 목표는 리드타임까지 생각한 일수">목표 보유<input type="number" id="bj-goalDays" min="1" max="365" step="5" value="90">일</label>
+          <!-- [2026-12-02] 발주필요·발주검토 기준 없앰 (사용자 결정) → 목표 보유 개월만. 보유가 목표보다 짧으면 발주수량 = 하루판매 × 목표 − 보유 -->
+          <label class="bj-review-ctl" for="bj-goalMonths" title="보유(현재고+입고예정)가 목표보다 짧은 품목만 발주수량이 나옵니다. 발주수량 = 하루판매 × 목표(개월×30일) − 보유, 반올림. 목표는 리드타임까지 생각한 기간">목표 보유<input type="number" id="bj-goalMonths" min="0.5" max="24" step="0.5" value="3">개월</label>
           <label class="bj-review-ctl" for="bj-hideStop" title="vol5 마스터테이블 판매상태가 단종·공급불가인 SKU를 표에서 숨깁니다"><input type="checkbox" id="bj-hideStop" style="width:auto;">단종·공급불가 숨김</label>
           <span class="row-count" id="bj-rowCount"></span>
         </div>
@@ -1511,6 +1514,7 @@ function buildMultiSelect(containerId, filtersObj, field, opts, allLabel, onChan
   box.innerHTML = `
     <button type="button" class="msel-btn${isEmpty?' empty':''}">${escAttr(label)}<span class="msel-ar">▾</span></button>
     <div class="msel-panel">
+      ${opts.length>8?`<div class="msel-find"><input type="text" placeholder="검색 (띄어쓰기=그리고, 쉼표=또는)" value="${escAttr((state.mselQ||{})[containerId]||'')}"><button type="button" title="검색된 항목만 선택합니다 (Enter 와 같음)">이것만</button></div>`:''}
       <label class="msel-item msel-allitem"><input type="checkbox" data-all="1" ${isAll?'checked':''}/>${allLabel}</label>
       <div class="msel-sep"></div>
       ${opts.length===0
@@ -1524,8 +1528,25 @@ function buildMultiSelect(containerId, filtersObj, field, opts, allLabel, onChan
     const willOpen = state.openMsel!==containerId;
     document.querySelectorAll('.msel-panel').forEach(p=>p.classList.remove('open'));
     state.openMsel = willOpen ? containerId : null;
-    if(willOpen) panel.classList.add('open');
+    if(willOpen){ panel.classList.add('open'); const fi=panel.querySelector('.msel-find input'); if(fi){ fi.focus(); fi.select(); } }
   });
+  /* [2026-12-02] 목록 안 검색: 글자를 칠 때마다 목록만 줄임(필터는 안 바뀜). 「이것만」/Enter = 보이는 항목만 선택.
+     다시 그려도 검색어가 남도록 state.mselQ 에 기억 */
+  const fi=panel.querySelector('.msel-find input');
+  if(fi){
+    const visibleOpts=()=>[...panel.querySelectorAll('.msel-item:not(.msel-allitem):not(.hide) input')].map(x=>x.value);
+    const applyFind=()=>{
+      const q=fi.value.trim(); (state.mselQ=state.mselQ||{})[containerId]=fi.value;
+      panel.querySelectorAll('.msel-item:not(.msel-allitem)').forEach(lb=>{
+        const v=lb.querySelector('input').value; lb.classList.toggle('hide', !!q && !searchMatch(q,[v]));
+      });
+    };
+    const onlyThese=()=>{ if(!fi.value.trim()) return; const vis=visibleOpts(); if(!vis.length) return; filtersObj[field]=vis; onChange(); };
+    fi.addEventListener('input',applyFind);
+    fi.addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); onlyThese(); } });
+    panel.querySelector('.msel-find button').addEventListener('click',e=>{ e.stopPropagation(); onlyThese(); });
+    applyFind();
+  }
   panel.querySelectorAll('input[type=checkbox]').forEach(cb=>{
     cb.addEventListener('change', ()=>{
       if(cb.dataset.all){
@@ -1894,7 +1915,7 @@ function renderBjTable(){
         : !(rate>0) ? [fr.total>0 ? `하루판매 0.0개 (${BJD.RATE_DAYS}일 판매 ${fmtNum(fr.total)}개 ÷ 재고 있던 날 ${fr.stockDays}일, 반올림) → 발주 판단 안 함` : `최근 ${BJD.RATE_DAYS}일 판매 없음 → 발주 판단 안 함`]
         : [ bjdRateText(fr),
             `보유 ${fmtNum(have)}개 (현재고 ${fmtNum(r.stock)} + 입고예정 ${fmtNum(poQty(r))}) ÷ 하루판매 ÷ 30 = ${(R.days/30).toFixed(1)}개월`,
-            isBj ? `기준: ${S.need}일 미만 발주필요 · ${S.need}~${S.review}일 발주검토` : `기준: ${P.lead+P.safety}일치 미만 발주필요`,
+            isBj ? `기준: 보유가 목표 ${S.months}개월(${S.target}일)보다 짧으면 발주` : `기준: ${P.lead+P.safety}일치 미만 발주필요`,
             ...(need ? [isBj ? `발주수량 = 하루 ${r1(rate)}개 × 목표 ${S.target}일 − 보유 ${fmtNum(have)}개 = ${fmtNum(needQty)}개` : `발주수량 = ${P.lead+P.safety+P.cycle}일치 − 보유 = ${fmtNum(needQty)}개`] : []),
             ...(urgent ? [`결품 예상: 보유일수가 리드타임(${isBj?BJ_LEAD_DAYS:P.lead}일)보다 짧음`] : []),
             ...(review ? [`약 ${R.until}일 뒤 발주필요`] : []) ];
@@ -1905,7 +1926,7 @@ function renderBjTable(){
         (i===0?`<td rowspan="${span}" class="bj-merge bj-img">${g.img?`<div class="bj-crop"><img src="${escAttr(g.img)}" alt="${esc(g.model)} ${esc(g.color)}" loading="lazy"></div>`:''}</td>`+
                `<td rowspan="${span}" class="bj-merge bj-model">${esc(g.model)||'-'}<div class="bj-brand">${esc(g.brand)}</div>${g.rows.some(x=>x.isNewModel)?'<div><span class="bj-new-tag">신규모델</span></div>':''}</td>`+
                `<td rowspan="${span}" class="bj-merge">${esc(g.color)||'-'}</td>`:'')+
-        `<td><a class="bj-code" data-code="${escAttr(r.code)}" href="#">${esc(r.code)}</a>${pname?`<div class="bj-pname" title="${escAttr(r.name)}">${esc(pname)}</div>`:''}</td><td class="num">${esc(r.size)||'-'}${isBj&&BJ_EU[String(r.size).trim()]?`<span class="bj-eu">(${BJ_EU[String(r.size).trim()]})</span>`:''}</td>`+
+        `<td title=""><a class="bj-code" data-code="${escAttr(r.code)}" href="#">${esc(r.code)}</a>${pname?`<div class="bj-pname" title="${escAttr(r.name)}">${esc(pname)}</div>`:''}</td><td class="num">${esc(r.size)||'-'}${isBj&&BJ_EU[String(r.size).trim()]?`<span class="bj-eu">(${BJ_EU[String(r.size).trim()]})</span>`:''}</td>`+
         `<td class="num">${r.inQty==null?'-':fmtNum(r.inQty)}</td><td class="num">${fmtNum(r.cumQty)}</td><td class="num">${ratio}</td><td class="num">${fmtNum(r.last30||0)}</td>`+
         `<td class="num">${fmtNum(r.stock)}</td>`+
         `<td class="num${needQty>0?' bj-needqty':''}">${stop?`<span class="bj-stop-tag">${stop}</span>`:''}${urgent?'<span class="bj-urgent-tag" title="결품 예상: 보유가 리드타임보다 짧음">결품</span>':''}${needQty>0?fmtNum(needQty):(review?`<span class="bj-until">약 ${fmtNum(R.until)}일 뒤</span>`:'-')}</td>`+
@@ -1924,9 +1945,8 @@ function renderBjTable(){
   document.getElementById('bj-rowCount').innerHTML=
     // [2026-10-16] 쉬운 문구: 색마다 "지금 발주하면 어떻게 되는지"로 설명. 건수는 색별로 따로(분홍 = 발주필요 중 긴급 제외)
     // [2026-10-21 검토사본] 긴급은 발주필요에 합치고, 그중 결품 예상 건수만 따로 표시
-    `<span class="bj-legend" title="보유일수 ${bjSettings().need}일 미만">발주필요 ${fmtNum(needCnt)}건${urgentCnt?` (결품 예상 ${fmtNum(urgentCnt)})`:''}</span> `+
-    (bjSettings().review>bjSettings().need?`<span class="bj-legend bj-legend-review" title="보유일수 ${bjSettings().need}~${bjSettings().review}일">발주검토 ${fmtNum(reviewCnt)}건 · 수량 없음</span>`:'')+
-    `<span class="bj-legend-note">하루판매 = 최근 ${BJD.RATE_DAYS}일 판매 ÷ 재고 있던 날 (품절일 제외, ${BJD_MIN_STOCK_DAYS}일 미만은 판단 보류) · 보유일수 = (현재고+입고예정) ÷ 하루판매 · 바오지: 발주필요수량 = 하루판매 × 목표 ${bjSettings().target}일 − 보유, 결품 예상 = 보유일수 &lt; 리드타임 ${BJ_LEAD_DAYS}일 · 그 밖의 브랜드: 기존 기준(리드타임 7 + 여유 7일, 수량 = 28일치 − 보유) · 줄에 마우스를 올리면 계산 근거</span>`+
+    `<span class="bj-legend" title="보유가 목표 ${bjSettings().months}개월보다 짧은 품목">발주 대상 ${fmtNum(needCnt)}건${urgentCnt?` (결품 예상 ${fmtNum(urgentCnt)})`:''}</span> `+
+    `<span class="bj-legend-note">하루판매 = 최근 ${BJD.RATE_DAYS}일 판매 ÷ 재고 있던 날 (품절일 제외, ${BJD_MIN_STOCK_DAYS}일 미만은 판단 보류) · 보유 = (현재고+입고예정) ÷ 하루판매 · 바오지: 보유가 목표 ${bjSettings().months}개월보다 짧으면 발주수량 = 하루판매 × ${bjSettings().target}일 − 보유, 결품 예상 = 보유일수 &lt; 리드타임 ${BJ_LEAD_DAYS}일 · 그 밖의 브랜드: 기존 기준(리드타임 7 + 여유 7일, 수량 = 28일치 − 보유) · 줄에 마우스를 올리면 계산 근거</span>`+
     (stopAll?` <span class="bj-legend bj-legend-stop" title="vol5 마스터테이블 판매상태가 단종·공급불가인 SKU. 발주 판단에서 뺍니다">단종·공급불가 ${fmtNum(stopAll)}건 · 발주 안 함${hideStop?' (숨김)':''}</span>`:'')+
     ` · 모델·색상 ${fmtNum(groups.length)}개 · SKU ${fmtNum(rows.length)}건`;
 }
@@ -1940,30 +1960,36 @@ const BJ_COVER_DAYS = BJ_LEAD_DAYS + BJ_SAFETY_DAYS;   // 발주점 100일 (다�
    - 발주필요수량 = 하루판매 × [목표 보유]일 − 보유(현재고+입고예정), 반올림 (발주필요 줄에만)
      [2026-11-18 변경] 전에는 하루판매 × 50일(보유를 빼지 않음). 목표 보유일수는 리드타임까지 생각한 값(사용자 확정)
    입력값 3개는 표 위 입력칸에서 바꾸며, 이 브라우저에만 기억합니다. */
-const BJ_RULE_DEF = {need:60, review:90, target:90};
-const BJ_RULE_KEYS = {need:'bj-needDays', review:'bj-reviewDays', target:'bj-goalDays'};   // [2026-11-18] 뜻이 바뀌어 칸 이름도 바꿈(예전 50일 기억값이 남지 않게)
+/* [2026-12-02] 발주필요·발주검토 기준을 없애고 「목표 보유(개월)」 하나만 (사용자 결정)
+   - 보유일수 < 목표(개월×30일) 이면 발주 대상, 수량 = 하루판매 × 목표일 − 보유 (반올림)
+   - need 이름은 다른 곳(색·건수·엑셀)과 맞추려고 그대로 씀 = 「발주 대상」 */
+const BJ_GOAL_DEF_MONTHS = 3;
 function bjSettings(){
-  const o={};
-  for(const k in BJ_RULE_KEYS){ const el=document.getElementById(BJ_RULE_KEYS[k]); const v=el?Number(el.value):NaN;
-    o[k]= isFinite(v)&&v>=0&&el.value!=='' ? v : BJ_RULE_DEF[k]; }
-  return o;
+  const el=document.getElementById('bj-goalMonths'); const v=el?Number(el.value):NaN;
+  const months = isFinite(v)&&v>0&&el.value!=='' ? v : BJ_GOAL_DEF_MONTHS;
+  const target = Math.round(months*30);
+  return {months, target, need:target};
 }
 function bjRule(rate, have, stop, S){
   S=S||bjSettings();
   const ok=!stop && rate>0;
   const days= rate>0 ? have/rate : Infinity;
-  const need= ok && days < S.need;
-  const review= ok && !need && days < S.review;
-  return { days, need, review,
+  const need= ok && days < S.target;
+  return { days, need, review:false,
     short: need && days < BJ_LEAD_DAYS,
-    qty: need ? Math.max(0, Math.round(rate*S.target - have)) : 0,   // [2026-11-18] 목표 보유까지 채우는 양
-    until: review ? Math.max(1, Math.ceil(days - S.need)) : 0 };
+    qty: need ? Math.max(0, Math.round(rate*S.target - have)) : 0,   // 목표 보유까지 채우는 양
+    until: 0 };
 }
 (function(){
-  for(const k in BJ_RULE_KEYS){
-    const id=BJ_RULE_KEYS[k], el=document.getElementById(id); if(!el) continue;
-    try{ const s=localStorage.getItem(id+'_v3'); if(s!==null && s!=='') el.value=s; }catch(e){}
-    el.addEventListener('change',()=>{ try{ localStorage.setItem(id+'_v3', el.value); }catch(e){}
+  const el=document.getElementById('bj-goalMonths');
+  if(el){
+    try{
+      let s=localStorage.getItem('bj-goalMonths_v1');
+      if(s===null){ const oldDays=localStorage.getItem('bj-goalDays_v3');   // 예전 「목표 보유 ○일」 값을 개월로 옮김
+        if(oldDays!==null && oldDays!=='' && isFinite(Number(oldDays))) s=String(Math.round(Number(oldDays)/30*10)/10); }
+      if(s!==null && s!=='') el.value=s;
+    }catch(e){}
+    el.addEventListener('change',()=>{ try{ localStorage.setItem('bj-goalMonths_v1', el.value); }catch(e){}
       if(state.inv && state.inv.length){ applyUnifiedInv(); renderInv(); } else renderBjTable(); });
   }
   const hs=document.getElementById('bj-hideStop');
@@ -2190,7 +2216,7 @@ function renderBjDetail(){
   const daysTd = stop ? '-' : !(fr.rate>0) ? '-' : `${(R.days/30).toFixed(1)}개월`;
   const qtyTd = stop ? `${stop} · 발주 안 함` : R.need ? `${fmtNum(R.qty)}개` : '-';
   const qtySub = stop ? '' : !(fr.rate>0) ? '하루판매 0 → 판단 안 함'
-    : isBj ? (R.need ? `${r1(fr.rate)} × ${S.target}일 − ${fmtNum(have)}` : `보유 ${S.need}일 이상 → 발주 안 함`)
+    : isBj ? (R.need ? `${r1(fr.rate)} × ${S.target}일 − ${fmtNum(have)}` : `보유가 목표 ${S.months}개월 이상 → 발주 안 함`)
     : (R.need ? '28일치 − 보유' : '발주 안 함');
   document.getElementById('bjd-rate').innerHTML =
     `<caption>하루 판매량·발주 계산 (${bjdMD(new Date(bjdBaseEnd()-BJD.RATE_DAYS*DAY))} ~ ${bjdMD(new Date(bjdBaseEnd()-DAY))}, 최근 ${BJD.RATE_DAYS}일)</caption>`+
@@ -2243,8 +2269,12 @@ document.getElementById('bj-tbody').addEventListener('click',e=>{
     if(b) b.onclick=()=>{ const done=()=>{ b.textContent='복사됨'; setTimeout(()=>{ b.textContent='복사'; },1200); };
       if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(edp).then(done,()=>{});
       else { const r=document.createRange(); r.selectNodeContents(tip.querySelector('.v')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand('copy'); done(); }catch(err){} } };
-    const rc=a.getBoundingClientRect();
-    tip.style.display='flex'; tip.style.left=Math.round(rc.left)+'px'; tip.style.top=Math.round(rc.bottom+4)+'px';
+    /* [2026-12-02] 아래 줄 상품코드를 가리지 않게 → 상품코드 칸 왼쪽(색상 칸 위)에 같은 높이로. 왼쪽 자리가 없으면 오른쪽 */
+    const td=a.closest('td')||a, rc=td.getBoundingClientRect(), ra=a.getBoundingClientRect();
+    tip.style.display='flex';
+    const w=tip.offsetWidth, h=tip.offsetHeight;
+    let x=rc.left-w-6; if(x<4) x=rc.right+6;
+    tip.style.left=Math.round(x)+'px'; tip.style.top=Math.round(ra.top+ra.height/2-h/2)+'px';
   });
   document.getElementById('bj-tbody').addEventListener('mouseout',e=>{ if(e.target.closest('a.bj-code')) hide(); });
   tip.addEventListener('mouseenter',keep); tip.addEventListener('mouseleave',hide);
@@ -2270,7 +2300,7 @@ document.getElementById('bj-exportBtn').addEventListener('click',()=>{
   const data=rows.map(r=>{
     const lines=(state.poLines&&state.poLines[r.code])||[];
     const detail=lines.map((l,i)=>`${i+1}차 ${fd(l.date)} ${l.qty}개 ${l.status||''}${l.note?' ('+l.note+')':''}`.trim()).join(' / ');
-    return [r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.needQty||null, r.po||null, detail, (r.stop||!isFinite(r.days))?null:Math.round(r.days/30*10)/10, r.stop?r.stop:(r.urgent?'발주필요(결품 예상)':(r.need?'발주필요':(r.review?'발주검토':'')))];
+    return [r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.needQty||null, r.po||null, detail, (r.stop||!isFinite(r.days))?null:Math.round(r.days/30*10)/10, r.stop?r.stop:(r.urgent?'발주(결품 예상)':(r.need?'발주':''))];
   });
   const now=new Date();
   const ymd=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
