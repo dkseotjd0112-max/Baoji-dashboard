@@ -290,6 +290,8 @@ tbody tr.need td{background:rgba(212,47,82,.08);}
 #bj-table thead th{z-index:3;}
 /* [2026-12-02] 두 줄 머리글: 둘째 줄은 첫째 줄 높이만큼 아래에 고정 */
 #bj-table thead tr.g1 th{height:24px;}
+/* [2026-12-02] 첫째 줄(현재·발주 후) 높이를 25px 로 딱 맞춤 — 위아래 여백 때문에 36px 가 되어 스크롤 때 둘째 줄이 겹치고 틈이 생겼음 */
+#bj-table thead tr.g1 th.bj-grp{height:25px;padding-top:0;padding-bottom:0;box-sizing:border-box;}
 #bj-table thead tr.g2 th{top:25px;}
 #bj-table thead th.bj-grp{font-weight:700;color:var(--text-primary);}
 /* [2026-12-02] 머리글 칸마다 테두리 (엑셀처럼). 고정 머리글은 border 가 스크롤 때 사라져서 안쪽 그림자로 선을 그림 */
