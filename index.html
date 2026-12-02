@@ -286,7 +286,17 @@ tbody tr.need td{background:rgba(212,47,82,.08);}
 /* [2026-10-16] 이미지 칸 넓힘(120→152px), 모델 칸은 내용 폭만큼만, 글씨 1pt 작게(본문 12.5→11.5px, 머리글 11.5→10.5px) */
 #bj-table td.bj-img{width:180px;}   /* [2026-10-16] 가로로 더 넓힘: 썸네일 140→168px */
 #bj-table thead th{line-height:1.25;vertical-align:middle;}   /* 긴 항목명은 두 줄로 */
-#bj-table thead th{z-index:3;}   /* [2026-10-27] 스크롤 시 이미지(position:relative)가 고정 머리글 위로 올라오던 문제 */
+#bj-table thead th{z-index:3;}
+/* [2026-12-02] 두 줄 머리글: 둘째 줄은 첫째 줄 높이만큼 아래에 고정 */
+#bj-table thead tr.g1 th{height:24px;}
+#bj-table thead tr.g2 th{top:25px;}
+#bj-table thead th.bj-grp{border-bottom:1px solid var(--border-strong);font-weight:700;color:var(--text-primary);}
+#bj-table thead th.bj-grp-after{background:#FFF4C2;}
+/* 발주필요수량 직접 고치기 칸 */
+#bj-table input.bj-po-in{width:52px;padding:3px 4px;border:1px solid var(--border-default);border-radius:4px;text-align:center;font:600 11.5px/1.2 'Pretendard',sans-serif;color:var(--color-error-fg);background:#fff;}
+#bj-table input.bj-po-in:focus{outline:2px solid #2C4BB8;border-color:#2C4BB8;}
+#bj-table input.bj-po-in.edited{background:#E8F0FF;border-color:#2C4BB8;color:#1F3A93;}
+#bj-table input.bj-po-in::placeholder{color:var(--text-tertiary);font-weight:400;}   /* [2026-10-27] 스크롤 시 이미지(position:relative)가 고정 머리글 위로 올라오던 문제 */
 #bj-table thead th.num, #bj-table tbody td.num{padding-left:8px;padding-right:8px;}   /* 숫자 칸 좌우 여백 12→8px */
 #bj-table th.bj-col-model, #bj-table td.bj-model{width:1%;padding-left:10px;padding-right:10px;}
 #bj-table{font-size:11.5px;}
@@ -776,9 +786,14 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <span class="row-count" id="bj-rowCount"></span>
         </div>
         <div class="tbl-scroll">
-          <table id="bj-table"><thead><tr>
-            <th>이미지</th><th class="bj-col-model">모델</th><th>색상</th><th class="bj-col-code">상품코드</th><th class="num">사이즈</th>
-            <th class="num" title="누적 입고수량">누적<br>입고</th><th class="num" title="누적 판매수량 (첫 판매일부터, 일반판매 + 체험단)">누적<br>판매</th><th class="num" title="같은 모델·색상 안에서 이 사이즈가 차지하는 누적 판매 비율">판매<br>비율</th><th class="num" title="기준일까지 최근 30일 판매 (일반판매 + 체험단)">1개월<br>판매</th><th class="num">현재고</th><th class="num" title="발주 필요수량">발주<br>수량</th><th class="num" title="입고 예정수량">입고<br>예정</th><th class="num" title="보유개월 = (현재고 + 입고예정) ÷ 하루판매 ÷ 30">보유<br>개월</th>
+          <!-- [2026-12-02] 머리글 두 줄: 「현재」(재고·보유개월) · 「발주 후」(발주필요수량·입고예정·보유개월) — 사용자 양식 -->
+          <table id="bj-table"><thead><tr class="g1">
+            <th rowspan="2">이미지</th><th rowspan="2" class="bj-col-model">모델</th><th rowspan="2">색상</th><th rowspan="2" class="bj-col-code">상품코드</th><th rowspan="2" class="num">사이즈</th>
+            <th rowspan="2" class="num" title="누적 입고수량">누적<br>입고</th><th rowspan="2" class="num" title="누적 판매수량 (첫 판매일부터, 일반판매 + 체험단)">누적<br>판매</th><th rowspan="2" class="num" title="같은 모델·색상 안에서 이 사이즈가 차지하는 누적 판매 비율">판매<br>비율</th><th rowspan="2" class="num" title="기준일까지 최근 30일 판매 (일반판매 + 체험단)">1개월<br>판매</th>
+            <th colspan="2" class="num bj-grp">현재</th><th colspan="3" class="num bj-grp bj-grp-after">발주 후</th>
+          </tr><tr class="g2">
+            <th class="num">재고</th><th class="num" title="현재 보유개월 = 현재고 ÷ 하루판매 ÷ 30">보유<br>개월</th>
+            <th class="num bj-grp-after" title="발주필요수량 = 하루판매 × 목표 보유 − (현재고 + 입고예정). 칸을 눌러 직접 고칠 수 있음 (지우면 자동 계산값)">발주필요<br>수량</th><th class="num bj-grp-after" title="입고 예정수량">입고<br>수량</th><th class="num bj-grp-after" title="발주 후 보유개월 = (현재고 + 입고예정 + 발주필요수량) ÷ 하루판매 ÷ 30">보유<br>개월</th>
           </tr></thead><tbody id="bj-tbody"></tbody></table>
         </div>
       </section>
@@ -1514,7 +1529,7 @@ function buildMultiSelect(containerId, filtersObj, field, opts, allLabel, onChan
   box.innerHTML = `
     <button type="button" class="msel-btn${isEmpty?' empty':''}">${escAttr(label)}<span class="msel-ar">▾</span></button>
     <div class="msel-panel">
-      ${opts.length>8?`<div class="msel-find"><input type="text" placeholder="검색 (띄어쓰기=그리고, 쉼표=또는)" value="${escAttr((state.mselQ||{})[containerId]||'')}"><button type="button" title="검색된 항목만 선택합니다 (Enter 와 같음)">이것만</button></div>`:''}
+      ${opts.length>8?`<div class="msel-find"><input type="text" placeholder="검색 (Enter = 검색된 것만 선택)" title="띄어쓰기 = 그리고, 쉼표 = 또는 · Enter 를 누르면 검색된 항목만 선택" value="${escAttr((state.mselQ||{})[containerId]||'')}"></div>`:''}
       <label class="msel-item msel-allitem"><input type="checkbox" data-all="1" ${isAll?'checked':''}/>${allLabel}</label>
       <div class="msel-sep"></div>
       ${opts.length===0
@@ -1544,7 +1559,6 @@ function buildMultiSelect(containerId, filtersObj, field, opts, allLabel, onChan
     const onlyThese=()=>{ if(!fi.value.trim()) return; const vis=visibleOpts(); if(!vis.length) return; filtersObj[field]=vis; onChange(); };
     fi.addEventListener('input',applyFind);
     fi.addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); onlyThese(); } });
-    panel.querySelector('.msel-find button').addEventListener('click',e=>{ e.stopPropagation(); onlyThese(); });
     applyFind();
   }
   panel.querySelectorAll('input[type=checkbox]').forEach(cb=>{
@@ -1848,7 +1862,7 @@ function renderBjTable(){
   const searching = !!String(state.invSearch||'').trim() || !!String(state.invEdpSearch||'').trim();
   card.style.display = (oneBrand && (rows.length||stopAll||searching)) ? '' : 'none';
   if(!oneBrand || !rows.length){
-    document.getElementById('bj-tbody').innerHTML = (oneBrand&&searching) ? '<tr><td colspan="13" style="text-align:center;padding:30px;color:var(--text-tertiary)">검색 결과가 없습니다.</td></tr>' : '';
+    document.getElementById('bj-tbody').innerHTML = (oneBrand&&searching) ? '<tr><td colspan="14" style="text-align:center;padding:30px;color:var(--text-tertiary)">검색 결과가 없습니다.</td></tr>' : '';
     if(oneBrand&&searching) document.getElementById('bj-rowCount').textContent='0건';
     state.bjExportRows=[]; return; }
   const groups=[], byKey={};
@@ -1871,6 +1885,7 @@ function renderBjTable(){
   const today=bjdDay(new Date());
   const poQty=r=>(state.poOpen&&state.poOpen[r.code])||0;
   let needCnt=0, urgentCnt=0, reviewCnt=0, stopCnt=0;
+  const poEdits=bjPoEdits();   // [2026-12-02] 사용자가 고친 발주필요수량
   let html='';
   const exportRows=[];   // [2026-10-15] 엑셀 내려받기용 - 화면에 보이는 순서·조건 그대로
   groups.forEach(g=>{
@@ -1896,7 +1911,10 @@ function renderBjTable(){
       const isBj=String(r.brand||'').trim()==='바오지';
       const R=isBj ? bjRule(rate, have, stop, S)
         : {days: rate>0 ? have/rate : Infinity, need:!!r.needOrder, short:!!r.urgent, review:false, qty:r.shortage||0, until:0};
-      const need=R.need, urgent=R.short, review=R.review, needQty=R.qty;
+      const need=R.need, urgent=R.short, review=R.review, autoQty=R.qty;
+      // [2026-12-02] 발주필요수량은 자동 계산값이 기본, 사용자가 고친 값이 있으면 그 값 (이 브라우저에 기억)
+      const edited = !stop && Object.prototype.hasOwnProperty.call(poEdits, r.code);
+      const needQty = edited ? poEdits[r.code] : autoQty;
       if(stop) stopCnt++;
       if(need) needCnt++;
       if(urgent) urgentCnt++;
@@ -1905,7 +1923,9 @@ function renderBjTable(){
       if(r.inQty!=null){ T.inQ+=r.inQty; T.inNull=false; }
       T.sold+=r.cumQty||0; T.m1+=r.last30||0; T.stock+=r.stock||0; T.need+=needQty>0?needQty:0; T.po+=poQty(r);
       exportRows.push({brand:g.brand, model:g.model, color:g.color, code:r.code, name:r.name, edp:r.edp, size:r.size, inQty:r.inQty, sold:r.cumQty,
-        ratio: gSold>0 ? r.cumQty/gSold : null, last30:r.last30||0, stock:r.stock, needQty, po:poQty(r), days:R.days, need, urgent, review, stop});
+        ratio: gSold>0 ? r.cumQty/gSold : null, last30:r.last30||0, stock:r.stock, needQty, autoQty, edited, po:poQty(r), days:R.days, need, urgent, review, stop,
+        monNow: (!stop && rate>0) ? Math.round(r.stock/rate/30*10)/10 : null,
+        monAfter: (!stop && rate>0) ? Math.round((r.stock+poQty(r)+(needQty||0))/rate/30*10)/10 : null});
       const r1=v=>Math.round(v*10)/10;
       const P=r.orderParams||DEFAULT_ORDER_PARAMS;
       // [2026-10-27] 마우스 올렸을 때 설명을 짧게: ① 하루판매 ② 보유일수 ③ 기준 ④ 발주수량
@@ -1920,23 +1940,27 @@ function renderBjTable(){
             ...(urgent ? [`결품 예상: 보유일수가 리드타임(${isBj?BJ_LEAD_DAYS:P.lead}일)보다 짧음`] : []),
             ...(review ? [`약 ${R.until}일 뒤 발주필요`] : []) ];
       const tip=` title="${escAttr(tipLines.join('\n'))}"`;
-      const daysTxt = stop ? '-' : fr.allOut ? `<span class="bj-mon">${BJD.RATE_DAYS}일 품절</span>` : fr.hold ? `<span class="bj-mon">판단 보류 (${fr.stockDays}일)</span>`
-        : !(rate>0) ? '-' : `${(R.days/30).toFixed(1)}개월`;   // [2026-11-25] 월 단위만 (사용자 요청)
+      // [2026-12-02] 현재 보유개월 = 현재고만, 발주 후 보유개월 = 현재고 + 입고예정 + 발주필요수량
+      const nowTxt = stop ? '-' : fr.allOut ? `<span class="bj-mon">${BJD.RATE_DAYS}일 품절</span>` : fr.hold ? `<span class="bj-mon">판단 보류 (${fr.stockDays}일)</span>`
+        : !(rate>0) ? '-' : `${(r.stock/rate/30).toFixed(1)}개월`;
+      const afterTxt = (stop || !(rate>0)) ? '-' : `${((r.stock+poQty(r)+(needQty||0))/rate/30).toFixed(1)}개월`;
+      const poCell = stop ? '-' :
+        `<input type="text" inputmode="numeric" class="bj-po-in${edited?' edited':''}" data-code="${escAttr(r.code)}" value="${needQty>0?needQty:(edited?0:'')}" placeholder="${autoQty>0?autoQty:'-'}" title="자동 계산 ${fmtNum(autoQty)}개${edited?` → 고친 값 ${fmtNum(needQty)}개`:''}\n숫자를 고치면 이 브라우저에 기억합니다 · 지우면 자동 계산값으로 돌아감">`;
       html+=`<tr class="${i===0?'bj-first':''}${need?' bj-need':''}${urgent?' bj-urgent':''}${review?' bj-review':''}${stop?' bj-stop':''}"${tip}>`+
         (i===0?`<td rowspan="${span}" class="bj-merge bj-img">${g.img?`<div class="bj-crop"><img src="${escAttr(g.img)}" alt="${esc(g.model)} ${esc(g.color)}" loading="lazy"></div>`:''}</td>`+
                `<td rowspan="${span}" class="bj-merge bj-model">${esc(g.model)||'-'}<div class="bj-brand">${esc(g.brand)}</div>${g.rows.some(x=>x.isNewModel)?'<div><span class="bj-new-tag">신규모델</span></div>':''}</td>`+
                `<td rowspan="${span}" class="bj-merge">${esc(g.color)||'-'}</td>`:'')+
         `<td title=""><a class="bj-code" data-code="${escAttr(r.code)}" href="#">${esc(r.code)}</a>${pname?`<div class="bj-pname" title="${escAttr(r.name)}">${esc(pname)}</div>`:''}</td><td class="num">${esc(r.size)||'-'}${isBj&&BJ_EU[String(r.size).trim()]?`<span class="bj-eu">(${BJ_EU[String(r.size).trim()]})</span>`:''}</td>`+
         `<td class="num">${r.inQty==null?'-':fmtNum(r.inQty)}</td><td class="num">${fmtNum(r.cumQty)}</td><td class="num">${ratio}</td><td class="num">${fmtNum(r.last30||0)}</td>`+
-        `<td class="num">${fmtNum(r.stock)}</td>`+
-        `<td class="num${needQty>0?' bj-needqty':''}">${stop?`<span class="bj-stop-tag">${stop}</span>`:''}${urgent?'<span class="bj-urgent-tag" title="결품 예상: 보유가 리드타임보다 짧음">결품</span>':''}${needQty>0?fmtNum(needQty):(review?`<span class="bj-until">약 ${fmtNum(R.until)}일 뒤</span>`:'-')}</td>`+
+        `<td class="num">${fmtNum(r.stock)}</td><td class="num bj-days">${nowTxt}</td>`+
+        `<td class="num" title="">${stop?`<span class="bj-stop-tag">${stop}</span>`:''}${urgent?'<span class="bj-urgent-tag" title="결품 예상: 보유가 리드타임보다 짧음">결품</span>':''}${poCell}</td>`+
         `<td class="num">${poQty(r)>0?`<span class="bj-po" data-code="${escAttr(r.code)}">${fmtNum(poQty(r))}</span>`:'-'}</td>`+
-        `<td class="num bj-days">${daysTxt}</td></tr>`;
+        `<td class="num bj-days">${afterTxt}</td></tr>`;
     });
     if(n>1){
       html+=`<tr class="bj-total"><td>합계</td><td class="num">${n}개</td>`+
         `<td class="num">${T.inNull?'-':fmtNum(T.inQ)}</td><td class="num">${fmtNum(T.sold)}</td><td class="num">${gSold>0?'100%':'-'}</td><td class="num">${fmtNum(T.m1)}</td>`+
-        `<td class="num">${fmtNum(T.stock)}</td><td class="num">${T.need>0?fmtNum(T.need):'-'}</td><td class="num">${T.po>0?fmtNum(T.po):'-'}</td><td class="num"></td></tr>`;
+        `<td class="num">${fmtNum(T.stock)}</td><td class="num"></td><td class="num">${T.need>0?fmtNum(T.need):'-'}</td><td class="num">${T.po>0?fmtNum(T.po):'-'}</td><td class="num"></td></tr>`;
     }
   });
   document.getElementById('bj-tbody').innerHTML=html;
@@ -2249,6 +2273,23 @@ document.getElementById('bjd-tbody').addEventListener('click',e=>{
     `</tbody></table></td>`;
   tr.after(sub);
 });
+/* [2026-12-02] 발주필요수량 직접 고치기 — 이 브라우저(localStorage)에 상품코드별로 기억.
+   지우거나 자동 계산값과 같게 쓰면 고친 값 삭제(자동으로 돌아감). Enter 또는 칸을 벗어나면 저장 */
+const BJ_POEDIT_KEY='bj-poEdit_v1';
+function bjPoEdits(){ try{ return JSON.parse(localStorage.getItem(BJ_POEDIT_KEY)||'{}')||{}; }catch(e){ return {}; } }
+function bjSavePoEdits(o){ try{ localStorage.setItem(BJ_POEDIT_KEY, JSON.stringify(o)); }catch(e){} }
+document.getElementById('bj-tbody').addEventListener('change',e=>{
+  const inp=e.target.closest('input.bj-po-in'); if(!inp) return;
+  const code=inp.dataset.code, raw=inp.value.replace(/[^\d]/g,''), auto=Number(inp.placeholder)||0;
+  const o=bjPoEdits();
+  if(raw==='' || Number(raw)===auto) delete o[code]; else o[code]=Number(raw);
+  bjSavePoEdits(o);
+  const sc=document.querySelector('#bj-card .tbl-scroll'), st=sc?sc.scrollTop:0, y=window.scrollY;
+  renderBjTable(); if(sc) sc.scrollTop=st; window.scrollTo(0,y);
+});
+document.getElementById('bj-tbody').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target.closest('input.bj-po-in')){ e.preventDefault(); e.target.blur(); }
+});
 document.getElementById('bj-tbody').addEventListener('click',e=>{
   const imCell=e.target.closest('td.bj-img'); const im=imCell && imCell.querySelector('img');
   if(im){ document.getElementById('bj-zoomImg').src=im.src; document.getElementById('bj-zoomCap').textContent=im.alt+' · 클릭하거나 Esc로 닫기'; document.getElementById('bj-zoom').style.display='flex'; return; }
@@ -2295,12 +2336,13 @@ document.getElementById('bj-exportBtn').addEventListener('click',()=>{
   const fd=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'날짜 미정';
   // [2026-10-27] 상품명·EDP넘버 추가, 머리글 색·필터·틀고정 (SheetJS 무료판은 칸 색을 못 써서 bjXlsx로 직접 만듦)
   const cols=[{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
-    {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'최근1개월판매',w:12,t:'n'},{h:'현재고',w:8,t:'n'},{h:'발주필요수량',w:11,t:'n'},{h:'입고예정수량',w:11,t:'n'},
-    {h:'입고예정 상세(차수·예정일·수량·상태·비고)',w:48},{h:'보유개월',w:9,t:'d1'},{h:'발주필요',w:18}];
+    {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'최근1개월판매',w:12,t:'n'},{h:'현재 재고',w:9,t:'n'},{h:'현재 보유개월',w:11,t:'d1'},
+    {h:'발주필요수량',w:11,t:'n'},{h:'자동 계산 수량',w:11,t:'n'},{h:'입고수량(입고예정)',w:14,t:'n'},{h:'발주 후 보유개월',w:13,t:'d1'},
+    {h:'입고예정 상세(차수·예정일·수량·상태·비고)',w:48},{h:'발주필요',w:18}];
   const data=rows.map(r=>{
     const lines=(state.poLines&&state.poLines[r.code])||[];
     const detail=lines.map((l,i)=>`${i+1}차 ${fd(l.date)} ${l.qty}개 ${l.status||''}${l.note?' ('+l.note+')':''}`.trim()).join(' / ');
-    return [r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.needQty||null, r.po||null, detail, (r.stop||!isFinite(r.days))?null:Math.round(r.days/30*10)/10, r.stop?r.stop:(r.urgent?'발주(결품 예상)':(r.need?'발주':''))];
+    return [r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
   });
   const now=new Date();
   const ymd=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
