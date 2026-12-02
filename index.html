@@ -291,7 +291,14 @@ tbody tr.need td{background:rgba(212,47,82,.08);}
 /* [2026-12-02] 두 줄 머리글: 둘째 줄은 첫째 줄 높이만큼 아래에 고정 */
 #bj-table thead tr.g1 th{height:24px;}
 #bj-table thead tr.g2 th{top:25px;}
-#bj-table thead th.bj-grp{border-bottom:1px solid var(--border-strong);font-weight:700;color:var(--text-primary);}
+#bj-table thead th.bj-grp{font-weight:700;color:var(--text-primary);}
+/* [2026-12-02] 머리글 칸마다 테두리 (엑셀처럼). 고정 머리글은 border 가 스크롤 때 사라져서 안쪽 그림자로 선을 그림 */
+#bj-table thead th{border-bottom:0;box-shadow:inset -1px 0 0 #C9CED8, inset 0 -1px 0 #C9CED8;}
+#bj-table thead tr.g1 th.bj-grp{box-shadow:inset -1px 0 0 #C9CED8, inset 0 -1px 0 #9AA3B2;}
+#bj-table thead tr:last-child th{box-shadow:inset -1px 0 0 #C9CED8, inset 0 -2px 0 #9AA3B2;}
+#bj-table thead tr.g1 th[rowspan]{box-shadow:inset -1px 0 0 #C9CED8, inset 0 -2px 0 #9AA3B2;}
+/* 본문도 머리글과 같은 세로선 (칸 줄맞춤) */
+#bj-table tbody td{border-right:1px solid #ECEEF2;}
 #bj-table thead th.bj-grp-after{background:#FFF4C2;}
 /* 발주필요수량 직접 고치기 칸 */
 #bj-table input.bj-po-in{width:52px;padding:3px 4px;border:1px solid var(--border-default);border-radius:4px;text-align:center;font:600 11.5px/1.2 'Pretendard',sans-serif;color:var(--color-error-fg);background:#fff;}
@@ -783,6 +790,8 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <!-- [2026-10-21 검토사본] 새 발주 규칙: 보유일수 = (현재고+입고예정) ÷ 하루판매 -->
           <!-- [2026-12-02] 발주필요·발주검토 기준 없앰 (사용자 결정) → 목표 보유 개월만. 보유가 목표보다 짧으면 발주수량 = 하루판매 × 목표 − 보유 -->
           <label class="bj-review-ctl" for="bj-goalMonths" title="보유(현재고+입고예정)가 목표보다 짧은 품목만 발주수량이 나옵니다. 발주수량 = 하루판매 × 목표(개월×30일) − 보유, 반올림. 목표는 리드타임까지 생각한 기간">목표 보유<input type="number" id="bj-goalMonths" min="0.5" max="24" step="0.5" value="3">개월</label>
+          <!-- [2026-12-02] 지금 화면(검색·필터로 보이는 품목)의 고친 발주필요수량만 자동 계산값으로 되돌림 -->
+          <button type="button" class="btn-file" id="bj-poReset" title="지금 표에 보이는 품목 중 발주필요수량을 고친 것만 자동 계산값(목표 보유 기준)으로 되돌립니다" style="display:none">고친 수량 되돌리기</button>
           <label class="bj-review-ctl" for="bj-hideStop" title="vol5 마스터테이블 판매상태가 단종·공급불가인 SKU를 표에서 숨깁니다"><input type="checkbox" id="bj-hideStop" style="width:auto;">단종·공급불가 숨김</label>
           <span class="row-count" id="bj-rowCount"></span>
         </div>
@@ -1865,7 +1874,7 @@ function renderBjTable(){
   if(!oneBrand || !rows.length){
     document.getElementById('bj-tbody').innerHTML = (oneBrand&&searching) ? '<tr><td colspan="14" style="text-align:center;padding:30px;color:var(--text-tertiary)">검색 결과가 없습니다.</td></tr>' : '';
     if(oneBrand&&searching) document.getElementById('bj-rowCount').textContent='0건';
-    state.bjExportRows=[]; return; }
+    state.bjExportRows=[]; bjUpdatePoResetBtn(); return; }
   const groups=[], byKey={};
   rows.forEach(r=>{
     // 모델명이 비어 있으면 상품코드 앞부분(예: BJ5112-BG10 → BJ5112)을 모델로 씀. 브랜드가 달라도 섞이지 않게 브랜드까지 묶음 기준에 넣음
@@ -1966,6 +1975,7 @@ function renderBjTable(){
   });
   document.getElementById('bj-tbody').innerHTML=html;
   bjHqThumbs();
+  state.bjExportRows=exportRows; bjUpdatePoResetBtn();   // [2026-12-02] 되돌리기 버튼 개수
   state.bjExportRows=exportRows;
   document.getElementById('bj-rowCount').innerHTML=
     // [2026-10-16] 쉬운 문구: 색마다 "지금 발주하면 어떻게 되는지"로 설명. 건수는 색별로 따로(분홍 = 발주필요 중 긴급 제외)
@@ -2290,6 +2300,21 @@ document.getElementById('bj-tbody').addEventListener('change',e=>{
 });
 document.getElementById('bj-tbody').addEventListener('keydown',e=>{
   if(e.key==='Enter' && e.target.closest('input.bj-po-in')){ e.preventDefault(); e.target.blur(); }
+});
+// 버튼 표시: 지금 화면에 고친 품목이 있을 때만 「고친 수량 되돌리기 (N)」
+function bjUpdatePoResetBtn(){
+  const b=document.getElementById('bj-poReset'); if(!b) return;
+  const n=(state.bjExportRows||[]).filter(r=>r.edited).length;
+  b.style.display = n ? '' : 'none';
+  b.textContent = `고친 수량 되돌리기 (${n})`;
+}
+document.getElementById('bj-poReset').addEventListener('click',()=>{
+  const codes=(state.bjExportRows||[]).filter(r=>r.edited).map(r=>r.code);
+  if(!codes.length) return;
+  if(!confirm(`지금 화면의 ${codes.length}개 품목 발주필요수량을 자동 계산값(목표 보유 기준)으로 되돌릴까요?\n(화면에 안 보이는 품목의 고친 값은 그대로 둡니다)`)) return;
+  const o=bjPoEdits(); codes.forEach(c=>{ delete o[c]; }); bjSavePoEdits(o);
+  const sc=document.querySelector('#bj-card .tbl-scroll'), st=sc?sc.scrollTop:0;
+  renderBjTable(); if(sc) sc.scrollTop=st;
 });
 document.getElementById('bj-tbody').addEventListener('click',e=>{
   const imCell=e.target.closest('td.bj-img'); const im=imCell && imCell.querySelector('img');
