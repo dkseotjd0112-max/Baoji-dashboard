@@ -805,7 +805,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
             <th colspan="3" class="num bj-grp">현재</th><th colspan="3" class="num bj-grp bj-grp-after">발주 후</th>
           </tr><tr class="g2">
             <th class="num" title="본사재고 = 리치 + GL 3PL 재고">본사<br>재고</th><th class="num" title="쿠팡 로켓그로스 창고 재고 (주문가능수량)">그로스<br>재고</th><th class="num" title="현재 보유개월 = (본사재고 + 그로스재고) ÷ 하루판매 ÷ 30">보유<br>개월</th>
-            <th class="num bj-grp-after" title="발주필요수량 = 하루판매 × 목표 보유 − (본사재고 + 그로스재고 + 입고예정). 칸을 눌러 직접 고칠 수 있음 (지우면 자동 계산값)">발주필요<br>수량</th><th class="num bj-grp-after" title="입고 예정수량">입고<br>수량</th><th class="num bj-grp-after" title="발주 후 보유개월 = (본사재고 + 그로스재고 + 입고예정 + 발주필요수량) ÷ 하루판매 ÷ 30">보유<br>개월</th>
+            <th class="num bj-grp-after" title="발주필요수량 = 하루판매 × 목표 보유 − (본사재고 + 그로스재고 + 입고예정). 칸을 눌러 직접 고칠 수 있음 (지우면 자동 계산값)">발주필요<br>수량</th><th class="num bj-grp-after" title="입고 예정수량">입고예정<br>수량</th><th class="num bj-grp-after" title="발주 후 보유개월 = (본사재고 + 그로스재고 + 입고예정 + 발주필요수량) ÷ 하루판매 ÷ 30">보유<br>개월</th>
           </tr></thead><tbody id="bj-tbody"></tbody></table>
         </div>
       </section>
@@ -2599,6 +2599,7 @@ function ordRowsExcept(excludeKeys){
   const f=state.ordFilters;
   const [pFrom,pTo]=computeOrdPeriodRange();
   return state.ord.filter(r=>
+    r.type!=='그로스' &&   // [2026-12-08] 본사→쿠팡그로스 물류이동은 판매가 아니라 주문 분석에서 뺌 (재고·발주 계산에는 그대로 씀)
     (!pFrom||r.date>=pFrom) && (!pTo||r.date<=pTo) &&
     (excludeKeys.includes('brand')||f.brand==='ALL'||r.brand===f.brand) &&
     (excludeKeys.includes('category')||msMatchOpts(f.category,r.category)) &&
@@ -2624,6 +2625,7 @@ function buildOrdFilters(){
 function ordRowsInRange(pFrom,pTo){
   const f=state.ordFilters;
   return state.ord.filter(r=>
+    r.type!=='그로스' &&   // [2026-12-08] 물류이동(본사→그로스)은 주문 분석에서 뺌
     (!pFrom||r.date>=pFrom) && (!pTo||r.date<=pTo) &&
     (f.brand==='ALL'||r.brand===f.brand) &&
     msMatch(f.category,r.category) && msMatch(f.model,r.model) &&
