@@ -791,7 +791,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <span class="bj-review-ctl" style="color:var(--text-tertiary)">바오지 기준 :</span>
           <!-- [2026-10-21 검토사본] 새 발주 규칙: 보유일수 = (현재고+입고예정) ÷ 하루판매 -->
           <!-- [2026-12-02] 발주필요·발주검토 기준 없앰 (사용자 결정) → 목표 보유 개월만. 보유가 목표보다 짧으면 발주수량 = 하루판매 × 목표 − 보유 -->
-          <label class="bj-review-ctl" for="bj-goalMonths" title="보유(현재고+입고예정)가 목표보다 짧은 품목만 발주수량이 나옵니다. 발주수량 = 하루판매 × 목표(개월×30일) − 보유, 반올림. 목표는 리드타임까지 생각한 기간">목표 보유<input type="number" id="bj-goalMonths" min="0.5" max="24" step="0.5" value="3">개월</label>
+          <label class="bj-review-ctl" for="bj-goalMonths" title="보유(본사재고+그로스재고+입고예정)가 목표보다 짧은 품목만 발주수량이 나옵니다. 발주수량 = 하루판매 × 목표(개월×30일) − 보유, 반올림. 목표는 리드타임까지 생각한 기간">목표 보유<input type="number" id="bj-goalMonths" min="0.5" max="24" step="0.5" value="3">개월</label>
           <!-- [2026-12-02] 지금 화면(검색·필터로 보이는 품목)의 고친 발주필요수량만 자동 계산값으로 되돌림 -->
           <button type="button" class="btn-file" id="bj-poReset" title="지금 표에 보이는 품목 중 발주필요수량을 고친 것만 자동 계산값(목표 보유 기준)으로 되돌립니다" style="display:none">고친 수량 되돌리기</button>
           <label class="bj-review-ctl" for="bj-hideStop" title="vol5 마스터테이블 판매상태가 단종·공급불가인 SKU를 표에서 숨깁니다"><input type="checkbox" id="bj-hideStop" style="width:auto;">단종·공급불가 숨김</label>
@@ -802,10 +802,10 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <table id="bj-table"><thead><tr class="g1">
             <th rowspan="2">이미지</th><th rowspan="2" class="bj-col-model">모델</th><th rowspan="2">색상</th><th rowspan="2" class="bj-col-code">상품코드</th><th rowspan="2" class="num">사이즈</th>
             <th rowspan="2" class="num" title="누적 입고수량">누적<br>입고</th><th rowspan="2" class="num" title="누적 판매수량 (첫 판매일부터, 일반판매 + 체험단)">누적<br>판매</th><th rowspan="2" class="num" title="같은 모델·색상 안에서 이 사이즈가 차지하는 누적 판매 비율">판매<br>비율</th><th rowspan="2" class="num" title="기준일까지 최근 30일 판매 (일반판매 + 체험단)">1개월<br>판매</th>
-            <th colspan="2" class="num bj-grp">현재</th><th colspan="3" class="num bj-grp bj-grp-after">발주 후</th>
+            <th colspan="3" class="num bj-grp">현재</th><th colspan="3" class="num bj-grp bj-grp-after">발주 후</th>
           </tr><tr class="g2">
-            <th class="num">재고</th><th class="num" title="현재 보유개월 = 현재고 ÷ 하루판매 ÷ 30">보유<br>개월</th>
-            <th class="num bj-grp-after" title="발주필요수량 = 하루판매 × 목표 보유 − (현재고 + 입고예정). 칸을 눌러 직접 고칠 수 있음 (지우면 자동 계산값)">발주필요<br>수량</th><th class="num bj-grp-after" title="입고 예정수량">입고<br>수량</th><th class="num bj-grp-after" title="발주 후 보유개월 = (현재고 + 입고예정 + 발주필요수량) ÷ 하루판매 ÷ 30">보유<br>개월</th>
+            <th class="num" title="본사재고 = 리치 + GL 3PL 재고">본사<br>재고</th><th class="num" title="쿠팡 로켓그로스 창고 재고 (주문가능수량)">그로스<br>재고</th><th class="num" title="현재 보유개월 = (본사재고 + 그로스재고) ÷ 하루판매 ÷ 30">보유<br>개월</th>
+            <th class="num bj-grp-after" title="발주필요수량 = 하루판매 × 목표 보유 − (본사재고 + 그로스재고 + 입고예정). 칸을 눌러 직접 고칠 수 있음 (지우면 자동 계산값)">발주필요<br>수량</th><th class="num bj-grp-after" title="입고 예정수량">입고<br>수량</th><th class="num bj-grp-after" title="발주 후 보유개월 = (본사재고 + 그로스재고 + 입고예정 + 발주필요수량) ÷ 하루판매 ÷ 30">보유<br>개월</th>
           </tr></thead><tbody id="bj-tbody"></tbody></table>
         </div>
       </section>
@@ -1240,15 +1240,18 @@ function parseWorkbook(buf){
     // [2026-10-16] 판매상태: 단종(추가 발주 계획 없음) / 공급불가(제조사 재고 없음) → 발주 판단에서 제외. 빈 값 = 판매중
     saleStatus: ['단종','공급불가'].includes(String(r['판매상태']||'').trim()) ? String(r['판매상태']).trim() : '',
     isNewModel: String(r['판매상태']||'').trim()==='신규모델',   // [2026-10-16] 신규모델: 재고표 모델명 밑에 표시만 (발주 판단은 그대로)
+    // [2026-12-07 시험본] 그로스재고 = 쿠팡 로켓그로스 창고 재고(주문가능수량). stock 은 본사재고(리치+GL)
+    groStock:toNum(r['그로스재고']),
   }));
+  state.groInvAt = rawInv && rawInv.length ? String(rawInv[0]['그로스재고일']||'') : '';
   state.inv.forEach(it=>{
     const dailyRate = it.last7>0 ? it.last7/7 : (it.last2m>0 ? it.last2m/60 : 0);
-    it.daysLeft = dailyRate>0 ? Math.round(it.stock/dailyRate) : null;
+    it.daysLeft = dailyRate>0 ? Math.round(bjTot(it)/dailyRate) : null;
     // [2026-07-27 추가] "N개월 뒤 재고가 어떻게 될까?" 같은 질문은 AI가 매번 즉석에서 계산하게
     // 두면(엄격한 그라운딩 규칙과 충돌해 거부하거나, 60건을 나열하다 잘리는 등) 신뢰할 수 없어서,
     // 예상소진일과 같은 판매속도(dailyRate)로 60일 뒤 예상재고를 여기서 미리 계산해 필드로 둠.
     // AI에게 물어볼 때도 이미 계산된 이 값을 "설명/정리"만 하도록 유도함(계산 자체는 안 시킴).
-    it.stockIn60d = dailyRate>=0 ? Math.max(0, Math.round(it.stock + it.onOrder - dailyRate*60)) : null;
+    it.stockIn60d = dailyRate>=0 ? Math.max(0, Math.round(bjTot(it) + it.onOrder - dailyRate*60)) : null;
     it.notes = computeInvNotes(it);
     it.notesText = it.notes.map(n=>n.t).join(', ');
   });
@@ -1911,12 +1914,12 @@ function renderBjTable(){
     const shortName=r=> (r.color||!r.name) ? '' : String(r.name).trim().split(/\s+/).slice(pre).join(' ');
     // [2026-11-25] 같은 모델·색상 합계 줄 (SKU가 2개 이상일 때만). 이미지·모델·색상 칸은 합계 줄까지 합침
     const span = n>1 ? n+1 : n;
-    const T={inQ:0, inNull:true, sold:0, m1:0, stock:0, need:0, po:0};
+    const T={inQ:0, inNull:true, sold:0, m1:0, stock:0, gro:0, need:0, po:0};
     g.rows.forEach((r,i)=>{
       const pname=shortName(r);
       const fr=bjdForecastRate(r.code, today), rate=fr.rate;   // [2026-10-27] 재고 있던 날 기준. 품절·보류는 rate 0
       // [2026-10-21 검토사본] 새 규칙 — bjRule() 참고
-      const have=r.stock+poQty(r);
+      const have=bjTot(r)+poQty(r);   // [2026-12-07 시험본] 본사 + 그로스 + 입고예정
       const stop=r.saleStatus;   // [2026-10-16] 단종·공급불가 → 발주필요·발주검토·발주필요수량 모두 제외
       const S=bjSettings();
       // [2026-10-27] 바오지는 새 규칙(bjRule), 그 밖의 브랜드는 기존 규칙(applyUnifiedInv: 리드타임 7 + 여유 7, 수량 = 28일치 − 보유)
@@ -1933,11 +1936,11 @@ function renderBjTable(){
       if(review) reviewCnt++;
       const ratio=gSold>0 ? Math.round(r.cumQty/gSold*1000)/10+'%' : '-';
       if(r.inQty!=null){ T.inQ+=r.inQty; T.inNull=false; }
-      T.sold+=r.cumQty||0; T.m1+=r.last30||0; T.stock+=r.stock||0; T.need+=needQty>0?needQty:0; T.po+=poQty(r);
+      T.sold+=r.cumQty||0; T.m1+=r.last30||0; T.stock+=r.stock||0; T.gro+=r.groStock||0; T.need+=needQty>0?needQty:0; T.po+=poQty(r);
       exportRows.push({brand:g.brand, model:g.model, color:g.color, code:r.code, name:r.name, edp:r.edp, size:r.size, inQty:r.inQty, sold:r.cumQty,
-        ratio: gSold>0 ? r.cumQty/gSold : null, last30:r.last30||0, stock:r.stock, needQty, autoQty, edited, po:poQty(r), days:R.days, need, urgent, review, stop,
-        monNow: (!stop && rate>0) ? Math.round(r.stock/rate/30*10)/10 : null,
-        monAfter: (!stop && rate>0) ? Math.round((r.stock+poQty(r)+(needQty||0))/rate/30*10)/10 : null});
+        ratio: gSold>0 ? r.cumQty/gSold : null, last30:r.last30||0, stock:r.stock, gro:r.groStock||0, needQty, autoQty, edited, po:poQty(r), days:R.days, need, urgent, review, stop,
+        monNow: (!stop && rate>0) ? Math.round(bjTot(r)/rate/30*10)/10 : null,
+        monAfter: (!stop && rate>0) ? Math.round((bjTot(r)+poQty(r)+(needQty||0))/rate/30*10)/10 : null});
       const r1=v=>Math.round(v*10)/10;
       const P=r.orderParams||DEFAULT_ORDER_PARAMS;
       // [2026-10-27] 마우스 올렸을 때 설명을 짧게: ① 하루판매 ② 보유일수 ③ 기준 ④ 발주수량
@@ -1946,7 +1949,7 @@ function renderBjTable(){
         : (fr.allOut||fr.hold) ? [bjdRateText(fr)]
         : !(rate>0) ? [fr.total>0 ? `하루판매 0.0개 (${BJD.RATE_DAYS}일 판매 ${fmtNum(fr.total)}개 ÷ 재고 있던 날 ${fr.stockDays}일, 반올림) → 발주 판단 안 함` : `최근 ${BJD.RATE_DAYS}일 판매 없음 → 발주 판단 안 함`]
         : [ bjdRateText(fr),
-            `보유 ${fmtNum(have)}개 (현재고 ${fmtNum(r.stock)} + 입고예정 ${fmtNum(poQty(r))}) ÷ 하루판매 ÷ 30 = ${(R.days/30).toFixed(1)}개월`,
+            `보유 ${fmtNum(have)}개 (본사 ${fmtNum(r.stock)} + 그로스 ${fmtNum(r.groStock||0)} + 입고예정 ${fmtNum(poQty(r))}) ÷ 하루판매 ÷ 30 = ${(R.days/30).toFixed(1)}개월`,
             isBj ? `기준: 보유가 목표 ${S.months}개월(${S.target}일)보다 짧으면 발주` : `기준: ${P.lead+P.safety}일치 미만 발주필요`,
             ...(need ? [isBj ? `발주수량 = 하루 ${r1(rate)}개 × 목표 ${S.target}일 − 보유 ${fmtNum(have)}개 = ${fmtNum(needQty)}개` : `발주수량 = ${P.lead+P.safety+P.cycle}일치 − 보유 = ${fmtNum(needQty)}개`] : []),
             ...(urgent ? [`결품 예상: 보유일수가 리드타임(${isBj?BJ_LEAD_DAYS:P.lead}일)보다 짧음`] : []),
@@ -1954,8 +1957,8 @@ function renderBjTable(){
       const tip=` title="${escAttr(tipLines.join('\n'))}"`;
       // [2026-12-02] 현재 보유개월 = 현재고만, 발주 후 보유개월 = 현재고 + 입고예정 + 발주필요수량
       const nowTxt = stop ? '-' : fr.allOut ? `<span class="bj-mon">${BJD.RATE_DAYS}일 품절</span>` : fr.hold ? `<span class="bj-mon">판단 보류 (${fr.stockDays}일)</span>`
-        : !(rate>0) ? '-' : `${(r.stock/rate/30).toFixed(1)}개월`;
-      const afterTxt = (stop || !(rate>0)) ? '-' : `${((r.stock+poQty(r)+(needQty||0))/rate/30).toFixed(1)}개월`;
+        : !(rate>0) ? '-' : `${(bjTot(r)/rate/30).toFixed(1)}개월`;
+      const afterTxt = (stop || !(rate>0)) ? '-' : `${((bjTot(r)+poQty(r)+(needQty||0))/rate/30).toFixed(1)}개월`;
       const poCell = stop ? '-' :
         `<input type="text" inputmode="numeric" class="bj-po-in${edited?' edited':''}" data-code="${escAttr(r.code)}" value="${needQty>0?needQty:(edited?0:'')}" placeholder="${autoQty>0?autoQty:'-'}" title="자동 계산 ${fmtNum(autoQty)}개${edited?` → 고친 값 ${fmtNum(needQty)}개`:''}\n숫자를 고치면 이 브라우저에 기억합니다 · 지우면 자동 계산값으로 돌아감">`;
       html+=`<tr class="${i===0?'bj-first':''}${need?' bj-need':''}${urgent?' bj-urgent':''}${review?' bj-review':''}${stop?' bj-stop':''}"${tip}>`+
@@ -1964,7 +1967,7 @@ function renderBjTable(){
                `<td rowspan="${span}" class="bj-merge">${esc(g.color)||'-'}</td>`:'')+
         `<td title=""><a class="bj-code" data-code="${escAttr(r.code)}" href="#">${esc(r.code)}</a>${pname?`<div class="bj-pname" title="${escAttr(r.name)}">${esc(pname)}</div>`:''}</td><td class="num">${esc(r.size)||'-'}${isBj&&BJ_EU[String(r.size).trim()]?`<span class="bj-eu">(${BJ_EU[String(r.size).trim()]})</span>`:''}</td>`+
         `<td class="num">${r.inQty==null?'-':fmtNum(r.inQty)}</td><td class="num">${fmtNum(r.cumQty)}</td><td class="num">${ratio}</td><td class="num">${fmtNum(r.last30||0)}</td>`+
-        `<td class="num">${fmtNum(r.stock)}</td><td class="num bj-days">${nowTxt}</td>`+
+        `<td class="num">${fmtNum(r.stock)}</td><td class="num">${r.groStock?fmtNum(r.groStock):'-'}</td><td class="num bj-days">${nowTxt}</td>`+
         `<td class="num" title="">${stop?`<span class="bj-stop-tag">${stop}</span>`:''}${urgent?'<span class="bj-urgent-tag" title="결품 예상: 보유가 리드타임보다 짧음">결품</span>':''}${poCell}</td>`+
         `<td class="num">${poQty(r)>0?`<span class="bj-po" data-code="${escAttr(r.code)}">${fmtNum(poQty(r))}</span>`:'-'}</td>`+
         `<td class="num bj-days">${afterTxt}</td></tr>`;
@@ -1972,7 +1975,7 @@ function renderBjTable(){
     if(n>1){
       html+=`<tr class="bj-total"><td>합계</td><td class="num">${n}개</td>`+
         `<td class="num">${T.inNull?'-':fmtNum(T.inQ)}</td><td class="num">${fmtNum(T.sold)}</td><td class="num">${gSold>0?'100%':'-'}</td><td class="num">${fmtNum(T.m1)}</td>`+
-        `<td class="num">${fmtNum(T.stock)}</td><td class="num"></td><td class="num">${T.need>0?fmtNum(T.need):'-'}</td><td class="num">${T.po>0?fmtNum(T.po):'-'}</td><td class="num"></td></tr>`;
+        `<td class="num">${fmtNum(T.stock)}</td><td class="num">${T.gro?fmtNum(T.gro):'-'}</td><td class="num"></td><td class="num">${T.need>0?fmtNum(T.need):'-'}</td><td class="num">${T.po>0?fmtNum(T.po):'-'}</td><td class="num"></td></tr>`;
     }
   });
   document.getElementById('bj-tbody').innerHTML=html;
@@ -1983,7 +1986,7 @@ function renderBjTable(){
     // [2026-10-16] 쉬운 문구: 색마다 "지금 발주하면 어떻게 되는지"로 설명. 건수는 색별로 따로(분홍 = 발주필요 중 긴급 제외)
     // [2026-10-21 검토사본] 긴급은 발주필요에 합치고, 그중 결품 예상 건수만 따로 표시
     `<span class="bj-legend" title="보유가 목표 ${bjSettings().months}개월보다 짧은 품목">발주 대상 ${fmtNum(needCnt)}건${urgentCnt?` (결품 예상 ${fmtNum(urgentCnt)})`:''}</span> `+
-    `<span class="bj-legend-note">하루판매 = 최근 ${BJD.RATE_DAYS}일 판매 ÷ 재고 있던 날 (품절일 제외, ${BJD_MIN_STOCK_DAYS}일 미만은 판단 보류) · 보유 = (현재고+입고예정) ÷ 하루판매 · 바오지: 보유가 목표 ${bjSettings().months}개월보다 짧으면 발주수량 = 하루판매 × ${bjSettings().target}일 − 보유, 결품 예상 = 보유일수 &lt; 리드타임 ${BJ_LEAD_DAYS}일 · 그 밖의 브랜드: 기존 기준(리드타임 7 + 여유 7일, 수량 = 28일치 − 보유) · 줄에 마우스를 올리면 계산 근거</span>`+
+    `<span class="bj-legend-note">하루판매 = 최근 ${BJD.RATE_DAYS}일 판매 ÷ 재고 있던 날 (품절일 제외, ${BJD_MIN_STOCK_DAYS}일 미만은 판단 보류) · 보유 = (본사재고+그로스재고+입고예정) ÷ 하루판매${state.groInvAt?` (그로스재고 ${esc(state.groInvAt)} 기준)`:''} · 바오지: 보유가 목표 ${bjSettings().months}개월보다 짧으면 발주수량 = 하루판매 × ${bjSettings().target}일 − 보유, 결품 예상 = 보유일수 &lt; 리드타임 ${BJ_LEAD_DAYS}일 · 그 밖의 브랜드: 기존 기준(리드타임 7 + 여유 7일, 수량 = 28일치 − 보유) · 줄에 마우스를 올리면 계산 근거</span>`+
     (stopAll?` <span class="bj-legend bj-legend-stop" title="vol5 마스터테이블 판매상태가 단종·공급불가인 SKU. 발주 판단에서 뺍니다">단종·공급불가 ${fmtNum(stopAll)}건 · 발주 안 함${hideStop?' (숨김)':''}</span>`:'')+
     ` · 모델·색상 ${fmtNum(groups.length)}개 · SKU ${fmtNum(rows.length)}건`;
 }
@@ -2047,6 +2050,11 @@ const BJD = {code:null, weeks:13, FC_WEEKS:4,   /* [2026-11-25] 예측 8주 → 
    안전재고(표준편차) 기간은 요청 범위 밖이라 60일 그대로 → SAFETY_DAYS */
 const DAY=86400000;
 const bjdIsSale = o => o.type==='일반판매' || o.type==='체험단';
+/* [2026-12-07 시험본] 총재고 = 본사재고(리치+GL) + 그로스재고. 보유·발주수량·재고 있던 날은 총재고 기준 (사용자 확정)
+   - 출고유형 「그로스」 = 본사 → 쿠팡 그로스로 보낸 것 → 총재고 안에서 옮긴 것이라 재고 흐름에서 뺌
+   - 그로스에서 팔린 수량은 판매처 「로켓그로스판매」 일반판매/체험단 줄로 들어옴 (vol5 그로스_판매넣기) */
+const bjTot = it => (it ? (it.stock||0)+(it.groStock||0) : 0);
+const bjIsMove = o => o.type==='그로스';
 function bjdSafety(code, endT){
   const from=endT-BJD.SAFETY_DAYS*DAY, byDay={};
   state.ord.forEach(o=>{ if(o.code===code && o.date && bjdIsSale(o)){ const t=bjdDay(o.date).getTime(); if(t>from && t<=endT) byDay[t]=(byDay[t]||0)+o.qty; } });
@@ -2074,7 +2082,7 @@ function bjdDayIndex(){
   const out={}, sale={}, inn={};
   const add=(m,code,t,q)=>{ const o=m[code]||(m[code]={}); o[t]=(o[t]||0)+q; };
   (state.ord||[]).forEach(o=>{ if(!o.code||!o.date) return; const t=bjdDay(o.date).getTime();
-    add(out,o.code,t,o.qty); if(bjdIsSale(o)) add(sale,o.code,t,o.qty); });
+    if(!bjIsMove(o)) add(out,o.code,t,o.qty); if(bjdIsSale(o)) add(sale,o.code,t,o.qty); });
   (state.inLog||[]).forEach(x=>add(inn,x.code,bjdDay(x.date).getTime(),x.qty));
   return state._dayIdx={ord:state.ord, inLog:state.inLog, out, sale, inn};
 }
@@ -2084,7 +2092,7 @@ function bjdForecastRate(code, today){
   const I=bjdDayIndex(), out=I.out[code]||{}, sale=I.sale[code]||{}, inn=I.inn[code]||{};
   const it=state.invByCode&&state.invByCode[code];
   // 기준일 다음날 아침 재고 = 현재고 + 그 뒤 출고 − 그 뒤 입고
-  let st=(it?it.stock:0);
+  let st=bjTot(it);   // [2026-12-07 시험본] 총재고에서 거꾸로
   Object.keys(out).forEach(k=>{ if(+k>=end) st+=out[k]; });
   Object.keys(inn).forEach(k=>{ if(+k>=end) st-=inn[k]; });
   let total=0, stockDays=0;
@@ -2140,7 +2148,7 @@ function applyUnifiedInv(){
     it.cumQty=a.cum; it.expQty=a.exp; it.last7=a.d7; it.last30=a.d30; it.last2m=a.d60;
     if(state.hasPoSheet) it.onOrder=(state.poOpen&&state.poOpen[it.code])||0;   // 입고예정 = 입고예정 시트
     const rate=bjdForecastRate(it.code, today).rate;
-    const have=it.stock+(it.onOrder||0);
+    const have=bjTot(it)+(it.onOrder||0);   // [2026-12-07 시험본] 총재고 + 입고예정
     const P=brandOrderParams(it.brand);   // 브랜드별 리드타임·여유·주기
     it.dailyRate=rate; it.orderParams=P;
     if(String(it.brand||'').trim()==='바오지'){   // [2026-10-21 검토사본] 바오지는 새 규칙 (바오지 재고표와 같은 값)
@@ -2152,8 +2160,8 @@ function applyUnifiedInv(){
     it.shortage = it.needOrder ? Math.max(0, Math.round(rate*(P.lead+P.safety+P.cycle) - have)) : 0;
     }
     it.baseStock = Math.round(rate*(P.lead+P.safety));
-    it.daysLeft = rate>0 ? Math.round(it.stock/rate) : null;
-    it.stockIn60d = Math.max(0, Math.round(it.stock + (it.onOrder||0) - rate*60));
+    it.daysLeft = rate>0 ? Math.round(bjTot(it)/rate) : null;
+    it.stockIn60d = Math.max(0, Math.round(bjTot(it) + (it.onOrder||0) - rate*60));
     it.notes = computeInvNotes(it);
     it.notesText = it.notes.map(n=>n.t).join(', ');
   });
@@ -2167,7 +2175,7 @@ function openBjDetail(code){
   // [2026-11-18] 컬러가 비어 있는 상품(뷰엔아미고 등)은 모델명만으로는 색을 모르므로 상품명을 제목으로
   document.getElementById('bjd-title').textContent = (it.color ? `${it.model||''} ${it.color}`.trim() : '') || it.name || it.model;
   const po=(state.poOpen&&state.poOpen[code])||0;
-  document.getElementById('bjd-sub').textContent = `${code} · 사이즈 ${it.size||'-'} · 현재고 ${fmtNum(it.stock)} · 입고예정수량 ${po>0?fmtNum(po):'-'}${it.saleStatus?` · ${it.saleStatus} (발주 판단 제외)`:''}`;
+  document.getElementById('bjd-sub').textContent = `${code} · 사이즈 ${it.size||'-'} · 본사재고 ${fmtNum(it.stock)} · 그로스재고 ${fmtNum(it.groStock||0)} · 입고예정수량 ${po>0?fmtNum(po):'-'}${it.saleStatus?` · ${it.saleStatus} (발주 판단 제외)`:''}`;
   document.getElementById('bjd-overlay').style.display='flex';
   renderBjDetail();
 }
@@ -2187,7 +2195,7 @@ function renderBjDetail(){
     const ly0=s.getTime()-364*DAY, ly1=e.getTime()-364*DAY;
     const end=Math.min(e.getTime(), today.getTime()+DAY);
     const after0=end, after1=today.getTime()+DAY;
-    const stockEnd = it.stock + sumRange(ords,after0,after1) - sumRange(ins,after0,after1);
+    const stockEnd = bjTot(it) + sumRange(ords,after0,after1,o=>!bjIsMove(o)) - sumRange(ins,after0,after1);   // [2026-12-07 시험본] 총재고
     weeks.push({s, e, label: i===0?'이번주':bjdMD(s),
       normal: sumRange(ords,s.getTime(),e.getTime(),o=>o.type==='일반판매'),
       other: sumRange(ords,s.getTime(),e.getTime(),o=>o.type==='체험단'),   // 체험단 (변수명은 그대로 둠)
@@ -2198,13 +2206,13 @@ function renderBjDetail(){
   }
   const hasLog=!!state.hasInLog;
   const fr=bjdForecastRate(code, today);
-  const fc=[]; let st=it.stock;
+  const fc=[]; let st=bjTot(it);
   for(let k=1;k<=F;k++){ const s=new Date(thisMon.getTime()+k*7*DAY); st=Math.max(0, st-fr.rate*7); fc.push({s, label:bjdMD(s), sales:fr.rate*7, stock:st}); }
   const labels=[...weeks.map(w=>w.label), ...fc.map(f=>f.label)];
   const pad=a=>[...a, ...Array(F).fill(null)];
   const lastIdx=N-1;
   const stockPast = weeks.map((w,i)=> (hasLog || i===lastIdx) ? Math.round(w.stock) : null);
-  const stockFc = [...Array(lastIdx).fill(null), it.stock, ...fc.map(f=>Math.round(f.stock*10)/10)];
+  const stockFc = [...Array(lastIdx).fill(null), bjTot(it), ...fc.map(f=>Math.round(f.stock*10)/10)];
   const salesFc = [...Array(lastIdx).fill(null), Math.round(fr.rate*7*10)/10, ...fc.map(f=>Math.round(f.sales*10)/10)];
   const todayLine={id:'bjdToday', afterDatasetsDraw(c){ const x=c.scales.x.getPixelForValue(lastIdx); const {top,bottom}=c.chartArea; const g=c.ctx; g.save(); g.strokeStyle='rgba(17,17,17,.25)'; g.setLineDash([3,3]); g.beginPath(); g.moveTo(x,top); g.lineTo(x,bottom); g.stroke(); g.restore(); }};
   const curSafety = weeks[lastIdx].safety;
@@ -2225,7 +2233,7 @@ function renderBjDetail(){
         y2:{position:'right',beginAtZero:true,grid:{display:false},title:{display:true,text:'판매가능재고'}}}},
     plugins:[todayLine]});
   const pastSum=weeks.reduce((a,w)=>a+w.normal+w.other,0);
-  const outDays = fr.rate>0 ? Math.round(it.stock/fr.rate) : null;
+  const outDays = fr.rate>0 ? Math.round(bjTot(it)/fr.rate) : null;
   const outDate = outDays!=null ? new Date(today.getTime()+outDays*DAY) : null;
   const fmtD=d=>`${d.getFullYear()}-${bjdMD(d)}`;
   document.getElementById('bjd-sum').innerHTML =
@@ -2238,7 +2246,7 @@ function renderBjDetail(){
     `입고예정은 예측에 넣지 않았습니다.`,
     `안전재고 = 1.65 × 최근 2개월 일판매 표준편차 × √50일(리드타임). 판매가 들쑥날쑥할수록 커집니다.`];
   if(!hasLog) notes.push('지난 주의 판매가능재고 선은 입고로그 데이터가 있어야 그려집니다(매크로 수정본 적용 후 표시).');
-  else notes.push('지난 주의 판매가능재고 = 현재고 + 그 뒤 판매 − 그 뒤 입고(입고입력 반영완료 기준). 월마감으로 옮겨진 입고는 빠질 수 있습니다.');
+  else notes.push('지난 주의 판매가능재고 = 총재고(본사+그로스) + 그 뒤 출고 − 그 뒤 입고(입고입력 반영완료 기준). 그로스로 보낸 출고는 재고 안에서 옮긴 것이라 빼고 계산합니다.');
   if(weeks.every(w=>w.ly==null)) notes.push(`작년 동기 판매는 주문 기록이 ${firstOrd?fmtD(firstOrd):'-'}부터라 아직 비교할 수 없습니다.`);
   document.getElementById('bjd-note').textContent=notes.join(' ');
   // [2026-11-25] 하루판매 계산법을 표로 (사용자 요청). 일평균은 소수점 첫째 자리까지
@@ -2246,7 +2254,7 @@ function renderBjDetail(){
   const rateRes = fr.allOut ? `계산 불가 (${BJD.RATE_DAYS}일 내내 품절)`
     : fr.hold ? `판단 보류 (참고 ${r1(fr.rawRate)}개)` : `${r1(fr.rate)}개`;
   // [2026-11-25] 현재고·보유일수(개월)·발주필요수량도 같은 표에 (재고표와 같은 규칙: 바오지 bjRule, 그 밖은 기존 기준)
-  const po=(state.poOpen&&state.poOpen[code])||0, have=it.stock+po, stop=it.saleStatus;
+  const po=(state.poOpen&&state.poOpen[code])||0, gro=it.groStock||0, have=bjTot(it)+po, stop=it.saleStatus;
   const isBj=String(it.brand||'').trim()==='바오지', S=bjSettings();
   const R=isBj ? bjRule(fr.rate, have, stop, S)
     : {days: fr.rate>0 ? have/fr.rate : Infinity, need:!!it.needOrder, qty:it.shortage||0};
@@ -2257,11 +2265,11 @@ function renderBjDetail(){
     : (R.need ? '28일치 − 보유' : '발주 안 함');
   document.getElementById('bjd-rate').innerHTML =
     `<caption>하루 판매량·발주 계산 (${bjdMD(new Date(bjdBaseEnd()-BJD.RATE_DAYS*DAY))} ~ ${bjdMD(new Date(bjdBaseEnd()-DAY))}, 최근 ${BJD.RATE_DAYS}일)</caption>`+
-    `<tr><th>재고 있던 날</th><th>판매수량</th><th>일평균</th><th>현재고${po?' + 입고예정':''}</th><th>보유개월</th><th>발주필요수량</th></tr>`+
+    `<tr><th>재고 있던 날</th><th>판매수량</th><th>일평균</th><th>본사 + 그로스${po?' + 입고예정':''}</th><th>보유개월</th><th>발주필요수량</th></tr>`+
     `<tr><td>${fmtNum(fr.stockDays)}일</td><td>${fmtNum(fr.total)}개</td><td class="res">${rateRes}</td>`+
-      `<td>${po?`${fmtNum(it.stock)} + ${fmtNum(po)} = ${fmtNum(have)}개`:`${fmtNum(it.stock)}개`}</td><td>${daysTd}</td><td class="res">${qtyTd}</td></tr>`+
+      `<td>${fmtNum(it.stock)} + ${fmtNum(gro)}${po?` + ${fmtNum(po)}`:''} = ${fmtNum(have)}개</td><td>${daysTd}</td><td class="res">${qtyTd}</td></tr>`+
     `<tr><td class="sub">${fr.outDays>0?`품절 ${fmtNum(fr.outDays)}일 제외`:'품절일 없음'}</td><td class="sub">일반판매 + 체험단</td><td class="sub">판매수량 ÷ 재고 있던 날 (소수점 첫째 자리 반올림)${fr.hold?` · ${BJD_MIN_STOCK_DAYS}일 미만은 보류`:''}</td>`+
-      `<td class="sub">${po?'현재고 + 입고예정':'입고예정 없음'}</td><td class="sub">보유 ÷ 일평균 ÷ 30</td><td class="sub">${qtySub}</td></tr>`;
+      `<td class="sub">본사재고 + 그로스재고${po?' + 입고예정':''}</td><td class="sub">보유 ÷ 일평균 ÷ 30</td><td class="sub">${qtySub}</td></tr>`;
   document.getElementById('bjd-tbody').innerHTML =
     fc.slice().reverse().map(f=>`<tr class="fc"><td>${bjdMD(f.s)} ~ ${bjdMD(new Date(f.s.getTime()+6*DAY))} (예측)</td><td class="num">-</td><td class="num">-</td><td class="num">${Math.round(f.sales*10)/10}</td><td class="num">-</td><td class="num">-</td><td class="num">${fmtNum(curSafety)}</td><td class="num">${Math.round(f.stock)}</td></tr>`).join('')+
     weeks.slice().reverse().map(w=>{ const wi=weeks.indexOf(w); const sl=(v,t,show)=>v?`<a class="bjd-sl" href="#" data-w="${wi}" data-t="${t}">${fmtNum(v)}</a>`:(show?'0':'-');
@@ -2364,13 +2372,13 @@ document.getElementById('bj-exportBtn').addEventListener('click',()=>{
   const fd=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'날짜 미정';
   // [2026-10-27] 상품명·EDP넘버 추가, 머리글 색·필터·틀고정 (SheetJS 무료판은 칸 색을 못 써서 bjXlsx로 직접 만듦)
   const cols=[{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
-    {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'최근1개월판매',w:12,t:'n'},{h:'현재 재고',w:9,t:'n'},{h:'현재 보유개월',w:11,t:'d1'},
+    {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'최근1개월판매',w:12,t:'n'},{h:'본사재고',w:9,t:'n'},{h:'그로스재고',w:9,t:'n'},{h:'현재 보유개월',w:11,t:'d1'},
     {h:'발주필요수량',w:11,t:'n'},{h:'자동 계산 수량',w:11,t:'n'},{h:'입고수량(입고예정)',w:14,t:'n'},{h:'발주 후 보유개월',w:13,t:'d1'},
     {h:'입고예정 상세(차수·예정일·수량·상태·비고)',w:48},{h:'발주필요',w:18}];
   const data=rows.map(r=>{
     const lines=(state.poLines&&state.poLines[r.code])||[];
     const detail=lines.map((l,i)=>`${i+1}차 ${fd(l.date)} ${l.qty}개 ${l.status||''}${l.note?' ('+l.note+')':''}`.trim()).join(' / ');
-    return [r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
+    return [r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.gro||0, r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
   });
   const now=new Date();
   const ymd=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
