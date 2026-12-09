@@ -253,6 +253,16 @@ body.frame .v-top .card .q{margin-bottom:6px;}
   body.frame .v-bot{flex:1 1 0;}
   body.frame .v-body.one > .v-pane{flex:1 1 0;}
   body.frame .v-body.top-off > .v-top{display:none;}
+  /* 프로모션: 오른쪽 메모 고정 칸 (떠 있던 메모 창을 칸 안에 붙임) */
+  body.frame .v-body.memo > .v-main{flex:1 1 0;}
+  body.frame .v-body.memo > .v-memo{flex:0 0 auto;width:var(--memoW,340px);padding:0;overflow:hidden;display:flex;}
+  body.frame .v-memo .promo-memo-float{position:static !important;left:auto !important;top:auto !important;right:auto !important;bottom:auto !important;
+    flex:1 1 auto;width:auto !important;height:auto !important;max-width:none;max-height:none;min-width:0;resize:none;border:0;border-radius:0;box-shadow:none;}
+  body.frame .v-memo .promo-memo-float-head{cursor:default;}
+  body.frame .v-memo .promo-memo-toggle{display:none;}
+  body.frame .v-memo .promo-memo-float.is-collapsed .promo-memo-float-body{display:flex !important;}
+  body.frame .v-memo .promo-memo-list{max-height:none;}
+  body.frame .v-memo .promo-memo-input{max-height:160px;}
   body.frame .v-top .grid-2{grid-template-columns:1fr;}
   body.frame .v-top .kpi-row{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));}
   /* 분할선: 얇은 선 + 가운데 ⋮ 손잡이 (끌어서 크기 조절 · 두 번 눌러 왼쪽 접기/펼치기) */
@@ -2395,6 +2405,22 @@ bjSplitApply();
   document.querySelectorAll('#dash > .view').forEach(view=>{
     const kids=[...view.children].filter(c=>!c.classList.contains('filters'));
     const body=document.createElement('div'); body.className='v-body';
+    // [2026-12-09] 프로모션 탭 = 왼쪽 달력·일정 / 오른쪽 메모 고정 (분할선 끌어 메모 폭 조절)
+    const memo=view.id==='view-promo' ? document.getElementById('promo-memoFloat') : null;
+    if(memo){
+      const main=document.createElement('div'), bar=document.createElement('div'), side=document.createElement('div');
+      main.className='v-pane v-main'; bar.className='v-split'; side.className='v-pane v-memo';
+      bar.title='끌어서 메모 폭 조절'; bar.innerHTML='<i>⋮</i>';
+      kids.forEach(k=>{ if(k!==memo) main.appendChild(k); }); side.appendChild(memo);
+      body.classList.add('memo'); body.append(main,bar,side); view.appendChild(body);
+      const mw=()=>{ const W=body.clientWidth; if(!W) return; let w=Number(ls('memoW'))||340; w=Math.max(260,Math.min(Math.min(700,W-500),w)); body.style.setProperty('--memoW',w+'px'); };
+      let dragM=false;
+      bar.addEventListener('mousedown',e=>{ dragM=true; bar.classList.add('drag'); e.preventDefault(); });
+      document.addEventListener('mousemove',e=>{ if(!dragM) return; const r=body.getBoundingClientRect(); ls('memoW',Math.round(r.right-e.clientX)); mw(); });
+      document.addEventListener('mouseup',()=>{ if(!dragM) return; dragM=false; bar.classList.remove('drag'); });
+      if(window.ResizeObserver) new ResizeObserver(mw).observe(body); else window.addEventListener('resize',mw);
+      mw(); return;
+    }
     const at=SPLIT_AT[view.id] ? SPLIT_AT[view.id]() : null;
     if(!at){ const p=document.createElement('div'); p.className='v-pane'; kids.forEach(k=>p.appendChild(k)); body.classList.add('one'); body.appendChild(p); view.appendChild(body); return; }
     const top=document.createElement('div'), bar=document.createElement('div'), bot=document.createElement('div');
