@@ -134,6 +134,13 @@ body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-s
 .btn-reset{font:600 12px/1 'Pretendard',sans-serif;border:1px solid var(--border-default);background:transparent;color:var(--text-secondary);
   border-radius:var(--radius-full);padding:9px 16px;cursor:pointer;}
 .btn-reset:hover{border-color:var(--border-strong);color:var(--text-primary);}
+/* [2026-12-09] 조건은 「조회」를 눌러야 반영 (스몰과 같은 방식) — 바꿨지만 아직 반영 안 된 칸·조회 단추 = 노란색 */
+.btn-run{font:700 12px/1 'Pretendard',sans-serif;border:1px solid var(--color-primary-500);background:var(--color-primary-500);color:#fff;
+  border-radius:var(--radius-full);padding:9px 22px;cursor:pointer;}
+.btn-run.need{background:#e0b400;border-color:#c89f00;color:#222;}
+.filters .fl.pend .msel-btn,.filters .fl.pend input,.filters .fl.pend .period-btn.active{background:#fff8d6;border-color:#e0b400;color:#222;}
+.o-fsearch{min-width:240px;max-width:300px;}
+.o-fsearch input{padding:9px 12px 9px 34px !important;}
 
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
 .kpi{background:var(--bg-elevated);border:1px solid var(--border-default);border-radius:var(--radius-lg);padding:16px;position:relative;overflow:hidden;}
@@ -873,6 +880,9 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
         <div class="filters-break"></div>
         <!-- 브랜드는 왼쪽 사이드바로 이동(전체 탭 공통). 아래 select는 숨김 상태로 유지합니다. -->
         <div class="fl" style="display:none;"><label>브랜드</label><select id="o-brand"></select></div>
+        <!-- [2026-12-09] 검색어를 아래 「상세 주문 내역」에서 이 필터 줄로 옮김 (조건은 한 곳에서, 스몰과 같은 방식) -->
+        <div class="fl" id="o-searchFl"><label title="띄어쓰기 = 그리고 (둘 다 들어간 것) · 쉼표 = 또는 (하나라도) · 예: 바오지 여성, 리치 남성 · Enter 또는 「조회」로 적용">검색어 ⓘ</label>
+          <div class="search o-fsearch"><span class="ic">🔍</span><input type="text" id="o-searchBox" placeholder="상품코드·모델·판매처… 예: BJM898, DPM641" title="띄어쓰기 = 그리고 (둘 다 들어간 것) · 쉼표 = 또는 (하나라도) · 예: 바오지 여성, 리치 남성 · Enter 또는 「조회」로 적용" /></div></div>
         <div class="fl"><label>카테고리</label><div class="msel" id="o-category"></div></div>
         <div class="fl"><label>모델명</label><div class="msel" id="o-model"></div></div>
         <div class="fl"><label>판매처</label><div class="msel" id="o-channel"></div></div>
@@ -881,6 +891,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
         <div class="fl"><label>사이즈</label><div class="msel" id="o-size"></div></div>
         <div class="fl"><label>즐겨찾기</label><select id="o-favSelect"><option value="">선택...</option></select></div>
         <div class="reset">
+          <button class="btn-run" id="o-runBtn" title="고른 조건을 반영합니다 (검색어 칸에서 Enter 도 같음) · 조건을 바꾸면 이 단추가 노란색이 됩니다">조회</button>
           <button class="btn-reset" id="o-favSaveBtn">현재 조건 저장</button>
           <button class="btn-reset" id="o-favDeleteBtn">즐겨찾기 삭제</button>
           <button class="btn-reset" id="o-resetBtn">필터 초기화</button>
@@ -998,7 +1009,6 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
       <section class="section card">
         <div class="table-head">
           <h3>상세 주문 내역</h3>
-          <div class="search"><span class="ic">🔍</span><input type="text" id="o-searchBox" placeholder="띄어쓰기 = 그리고, 쉼표 = 또는 — 예: BJM898, DPM641" title="띄어쓰기 = 그리고 (둘 다 들어간 것) · 쉼표 = 또는 (하나라도) · 예: 바오지 여성, 리치 남성 · Enter 또는 검색 버튼으로 적용" /><button type="button" class="search-go" id="o-searchGo">검색</button></div>
           <button class="btn-file" id="o-exportBtn">엑셀로 내보내기</button>
           <span class="row-count" id="o-rowCount"></span>
         </div>
@@ -2611,13 +2621,13 @@ function ordRowsExcept(excludeKeys){
 }
 function buildOrdFilters(){
   fillSelect('o-brand',uniq(ordRowsExcept(['brand']),'brand').sort(),state.ordFilters.brand,'전체 브랜드');
-  buildMultiSelect('o-category',state.ordFilters,'category',uniq(ordRowsExcept(['category']),'category').sort(),'전체 카테고리',()=>{clearOrdDrillSilent();buildOrdFilters();renderOrd();});   // [2026-11-09] 체크박스
-  buildMultiSelect('o-model',state.ordFilters,'model',uniq(ordRowsExcept(['model']),'model').sort(),'전체 모델명',()=>{clearOrdDrillSilent();buildOrdFilters();renderOrd();});
-  buildMultiSelect('o-channel',state.ordFilters,'channel',uniq(ordRowsExcept(['channel']),'channel').sort(),'전체 판매처',()=>{clearOrdDrillSilent();buildOrdFilters();renderOrd();});
-  buildMultiSelect('o-type',state.ordFilters,'type',uniq(ordRowsExcept(['type']),'type').sort(),'전체 유형',()=>{clearOrdDrillSilent();buildOrdFilters();renderOrd();});
-  buildMultiSelect('o-gender',state.ordFilters,'gender',uniq(ordRowsExcept(['gender']),'gender').sort(),'전체 성별',()=>{clearOrdDrillSilent();buildOrdFilters();renderOrd();});
+  buildMultiSelect('o-category',state.ordFilters,'category',uniq(ordRowsExcept(['category']),'category').sort(),'전체 카테고리',()=>ordPend('o-category'));   // [2026-11-09] 체크박스
+  buildMultiSelect('o-model',state.ordFilters,'model',uniq(ordRowsExcept(['model']),'model').sort(),'전체 모델명',()=>ordPend('o-model'));
+  buildMultiSelect('o-channel',state.ordFilters,'channel',uniq(ordRowsExcept(['channel']),'channel').sort(),'전체 판매처',()=>ordPend('o-channel'));
+  buildMultiSelect('o-type',state.ordFilters,'type',uniq(ordRowsExcept(['type']),'type').sort(),'전체 유형',()=>ordPend('o-type'));
+  buildMultiSelect('o-gender',state.ordFilters,'gender',uniq(ordRowsExcept(['gender']),'gender').sort(),'전체 성별',()=>ordPend('o-gender'));
   // [2026-08-24 추가] 사이즈 - 신발 사이즈가 숫자 크기순으로 나오도록 sortSizes 사용
-  buildMultiSelect('o-size',state.ordFilters,'size',sortSizes(uniq(ordRowsExcept(['size']),'size')),'전체 사이즈',()=>{clearOrdDrillSilent();buildOrdFilters();renderOrd();});
+  buildMultiSelect('o-size',state.ordFilters,'size',sortSizes(uniq(ordRowsExcept(['size']),'size')),'전체 사이즈',()=>ordPend('o-size'));
   renderPeriodButtons();
 }
 // [2026-08-21] 기간만 바꿔 끼울 수 있게 분리했습니다. 증감율은 "같은 필터 + 다른 기간"으로
@@ -2694,6 +2704,7 @@ function calcDelta(cur, prev, comparable){
 }
 
 function renderOrd(){
+  ordClearPend();   // [2026-12-09] 다시 그리면 지금 조건이 모두 반영된 것 → 노란 표시 지움
   renderFilterWarn('o', state.ordFilters, {category:'카테고리', model:'모델명', channel:'판매처', type:'출고유형', gender:'성별', size:'사이즈'},
                    ()=>{ clearOrdDrillSilent(); buildOrdFilters(); }, renderOrd);
   // 카드 표시/숨김을 먼저 정해야 숨은 카드를 헛되이 그리지 않습니다
@@ -3446,6 +3457,31 @@ function renderPeriodButtons(){
   });
   document.getElementById('o-customRange').style.display = state.ordPeriod.preset==='custom' ? 'flex' : 'none';
 }
+/* [2026-12-09] 위 필터 줄의 조건(기간·카테고리 등 체크·검색어)은 바꿔도 바로 다시 그리지 않고 「조회」 때 반영 (스몰과 같은 방식).
+   바꾼 칸과 「조회」 단추는 노란색. 드롭다운 목록 좁히기(카테고리를 고르면 모델명 목록이 줄어드는 것)는 바로 됨.
+   그래프 막대 클릭 · 「지금 조건」 × · 즐겨찾기 불러오기 · 필터 초기화는 누르는 즉시 반영(그때 바꿔 둔 조건도 같이 반영). */
+function ordPend(id){
+  clearOrdDrillSilent(); buildOrdFilters();
+  const el=document.getElementById(id); const fl=el && (el.classList.contains('fl') ? el : el.closest('.fl'));
+  if(fl) fl.classList.add('pend');
+  document.getElementById('o-runBtn').classList.add('need');
+}
+function ordClearPend(){
+  document.querySelectorAll('#filters-ord .fl.pend').forEach(x=>x.classList.remove('pend'));
+  document.getElementById('o-runBtn').classList.remove('need');
+  const box=document.getElementById('o-searchBox'); if(box) box.value=state.ordSearch||'';   // 칸에 보이는 검색어 = 지금 반영된 검색어
+}
+function runOrd(){
+  state.ordSearch=document.getElementById('o-searchBox').value;
+  state.openMsel=null;
+  clearOrdDrillSilent(); buildOrdFilters(); renderOrd();
+}
+document.getElementById('o-runBtn').addEventListener('click', runOrd);
+document.getElementById('o-searchBox').addEventListener('input', ()=>{
+  const box=document.getElementById('o-searchBox');
+  box.closest('.fl').classList.toggle('pend', box.value!==(state.ordSearch||''));
+  document.getElementById('o-runBtn').classList.toggle('need', !!document.querySelector('#filters-ord .fl.pend'));
+});
 document.querySelectorAll('#o-periodQuick .period-btn').forEach(btn=>{
   btn.addEventListener('click',()=>{
     state.ordPeriod.preset=btn.dataset.p;
@@ -3453,16 +3489,16 @@ document.querySelectorAll('#o-periodQuick .period-btn').forEach(btn=>{
       state.ordPeriod.from=''; state.ordPeriod.to='';
       document.getElementById('o-dateFrom').value=''; document.getElementById('o-dateTo').value='';
     }
-    clearOrdDrillSilent(); buildOrdFilters(); renderOrd();
+    ordPend('o-periodQuick');
   });
 });
 document.getElementById('o-dateFrom').addEventListener('change',e=>{
   state.ordPeriod.preset='custom'; state.ordPeriod.from=e.target.value;
-  clearOrdDrillSilent(); buildOrdFilters(); renderOrd();
+  ordPend('o-customRange');
 });
 document.getElementById('o-dateTo').addEventListener('change',e=>{
   state.ordPeriod.preset='custom'; state.ordPeriod.to=e.target.value;
-  clearOrdDrillSilent(); buildOrdFilters(); renderOrd();
+  ordPend('o-customRange');
 });
 document.getElementById('o-resetBtn').addEventListener('click',()=>{
   // 브랜드는 사이드바(전역) 값을 유지 - 위 재고탭과 같은 이유
@@ -3477,11 +3513,7 @@ document.getElementById('o-resetBtn').addEventListener('click',()=>{
    계산하면 버벅입니다. 타이핑이 멈추고 250ms 뒤에 한 번만 그립니다.
    칩은 바로 갱신해서 입력한 게 즉시 보이게 합니다. */
 let ordSearchTimer=null;
-bindSearchApply('o-searchBox','o-searchGo',v=>{
-  state.ordSearch=v;
-  renderOrdActiveChips();
-  buildOrdFilters(); renderOrd();
-});
+bindSearchApply('o-searchBox',null,()=>runOrd());   // [2026-12-09] 검색어 Enter = 「조회」 (다른 바꿔 둔 조건도 함께 반영)
 setupFavControls('o',
   ()=>({filters:{...state.ordFilters}, search:state.ordSearch, period:{...state.ordPeriod}}),
   (saved)=>{
