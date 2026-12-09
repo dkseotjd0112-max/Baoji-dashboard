@@ -141,6 +141,8 @@ body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-s
 .filters .fl.pend .msel-btn,.filters .fl.pend input,.filters .fl.pend .period-btn.active{background:#fff8d6;border-color:#e0b400;color:#222;}
 .o-fsearch{min-width:240px;max-width:300px;}
 .o-fsearch input{padding:9px 12px 9px 34px !important;}
+.o-fsearch.i-edpsearch{min-width:150px;max-width:180px;}
+.filters .chk.pend{background:#fff8d6;outline:1px solid #e0b400;border-radius:4px;}
 
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
 .kpi{background:var(--bg-elevated);border:1px solid var(--border-default);border-radius:var(--radius-lg);padding:16px;position:relative;overflow:hidden;}
@@ -761,12 +763,18 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
         <!-- 브랜드는 왼쪽 사이드바로 옮겼습니다(전체 탭 공통). 아래 select는 화면에는 안 보이지만
              기존 필터/즐겨찾기/내보내기 코드가 그대로 참조하므로 DOM에는 남겨 둡니다. -->
         <div class="fl" style="display:none;"><label>브랜드</label><select id="i-brand"></select></div>
+        <!-- [2026-12-09] 검색어·EDP를 재고표 머리에서 이 필터 줄로 옮김 (주문 분석·스몰과 같은 방식: 조건은 한 곳, 「조회」/Enter 때 반영) -->
+        <div class="fl" id="i-searchFl"><label title="띄어쓰기 = 그리고 (둘 다 들어간 것) · 쉼표 = 또는 (하나라도) · 예: 오토 베이지, 오토 카키 · Enter 또는 「조회」로 적용">검색어 ⓘ</label>
+          <div class="search o-fsearch"><span class="ic">🔍</span><input type="text" id="i-searchBox" placeholder="상품코드·모델·컬러… 예: BJM898, 오토 베이지" title="띄어쓰기 = 그리고 (둘 다 들어간 것) · 쉼표 = 또는 (하나라도) · 예: 바오지 여성, 리치 남성 · Enter 또는 「조회」로 적용" /></div></div>
+        <div class="fl" id="i-edpFl"><label title="EDP넘버만 찾습니다 (일부만 써도 됨) · 쉼표 = 또는 · 검색어와 함께 쓰면 둘 다 맞는 것만 · Enter 또는 「조회」로 적용">EDP넘버 ⓘ</label>
+          <div class="search o-fsearch i-edpsearch"><span class="ic">#</span><input type="text" id="i-edpBox" placeholder="예: 132641, 141641" title="EDP넘버만 찾습니다 (일부만 써도 됨) · 쉼표 = 또는 · Enter 또는 「조회」로 적용" /></div></div>
         <div class="fl"><label>카테고리</label><div class="msel" id="i-category"></div></div>
         <div class="fl"><label>모델명</label><div class="msel" id="i-model"></div></div>
         <div class="fl"><label>성별</label><div class="msel" id="i-gender"></div></div>
         <div class="chk"><input type="checkbox" id="i-onlyNeed" /><label for="i-onlyNeed">발주필요만 보기</label></div>
         <div class="fl"><label>즐겨찾기</label><select id="i-favSelect"><option value="">선택...</option></select></div>
         <div class="reset">
+          <button class="btn-run" id="i-runBtn" title="고른 조건을 반영합니다 (검색어·EDP 칸에서 Enter 도 같음) · 조건을 바꾸면 이 단추가 노란색이 됩니다">조회</button>
           <button class="btn-reset" id="i-favSaveBtn">현재 조건 저장</button>
           <button class="btn-reset" id="i-favDeleteBtn">즐겨찾기 삭제</button>
           <button class="btn-reset" id="i-resetBtn">필터 초기화</button>
@@ -792,8 +800,6 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
       <section class="section card" id="bj-card" style="display:none;">
         <div class="table-head">
           <h3>재고표</h3>
-          <div class="search"><span class="ic">🔍</span><input type="text" id="i-searchBox" placeholder="띄어쓰기 = 그리고, 쉼표 = 또는 — 예: 오토 베이지, 오토 카키" title="띄어쓰기 = 그리고 (둘 다 들어간 것) · 쉼표 = 또는 (하나라도) · 예: 바오지 여성, 리치 남성 · Enter 또는 검색 버튼으로 적용" /><button type="button" class="search-go" id="i-searchGo">검색</button></div>
-          <div class="search search-edp"><span class="ic">#</span><input type="text" id="i-edpBox" placeholder="EDP넘버 검색 — 예: 132641, 141641" title="EDP넘버만 찾습니다 (일부만 써도 됨) · 쉼표 = 또는 · 왼쪽 검색칸과 함께 쓰면 둘 다 맞는 것만 · Enter 또는 검색 버튼으로 적용" /><button type="button" class="search-go" id="i-edpGo">검색</button></div>
           <button class="btn-file" id="bj-exportBtn">엑셀로 내려받기</button>
           <span class="bj-review-ctl" style="color:var(--text-tertiary)">바오지 기준 :</span>
           <!-- [2026-10-21 검토사본] 새 발주 규칙: 보유일수 = (현재고+입고예정) ÷ 하루판매 -->
@@ -1733,9 +1739,10 @@ function invRowsExcept(excludeKeys){
 function buildInvFilters(){
   fillSelect('i-brand',uniq(invRowsExcept(['brand']),'brand').sort(),state.invFilters.brand,'전체 브랜드');
   // [2026-11-09] 카테고리도 모델명·성별처럼 체크박스(여러 개 선택)
-  buildMultiSelect('i-category',state.invFilters,'category',uniq(invRowsExcept(['category']),'category').sort(),'전체 카테고리',()=>{buildInvFilters();renderInv();});
-  buildMultiSelect('i-model',state.invFilters,'model',uniq(invRowsExcept(['model']),'model').sort(),'전체 모델명',()=>{buildInvFilters();renderInv();});
-  buildMultiSelect('i-gender',state.invFilters,'gender',uniq(invRowsExcept(['gender']),'gender').sort(),'전체 성별',()=>{buildInvFilters();renderInv();});
+  // [2026-12-09] 체크를 바꿔도 바로 다시 그리지 않고 「조회」 때 반영 (invPend)
+  buildMultiSelect('i-category',state.invFilters,'category',uniq(invRowsExcept(['category']),'category').sort(),'전체 카테고리',()=>invPend('i-category'));
+  buildMultiSelect('i-model',state.invFilters,'model',uniq(invRowsExcept(['model']),'model').sort(),'전체 모델명',()=>invPend('i-model'));
+  buildMultiSelect('i-gender',state.invFilters,'gender',uniq(invRowsExcept(['gender']),'gender').sort(),'전체 성별',()=>invPend('i-gender'));
   document.getElementById('i-onlyNeed').checked = state.invFilters.onlyNeed;
 }
 function invFilteredRows(){
@@ -1747,6 +1754,7 @@ function invFilteredRows(){
     (!f.onlyNeed || r.needOrder));
 }
 function renderInv(){
+  invClearPend();
   renderFilterWarn('i', state.invFilters, {category:'카테고리', model:'모델명', gender:'성별'}, buildInvFilters, renderInv);
   renderInvKPI(); renderInvCat(); renderInvTop(); renderInvTable();
 }
@@ -2506,7 +2514,35 @@ document.getElementById('bjd-period').addEventListener('click',e=>{ const b=e.ta
 ['brand'].forEach(k=>{   // [2026-11-09] 카테고리는 체크박스로 바뀌어 buildMultiSelect가 처리
   document.getElementById('i-'+k).addEventListener('change',e=>{state.invFilters[k]=e.target.value;buildInvFilters();renderInv();});
 });
-document.getElementById('i-onlyNeed').addEventListener('change',e=>{state.invFilters.onlyNeed=e.target.checked;buildInvFilters();renderInv();});
+document.getElementById('i-onlyNeed').addEventListener('change',e=>{state.invFilters.onlyNeed=e.target.checked;invPend('i-onlyNeed');});
+/* [2026-12-09] 재고/발주 탭도 주문 분석과 같은 방식: 위 필터 줄의 조건(체크·발주필요만·검색어·EDP)은 「조회」/Enter 때 반영.
+   바꾼 칸과 「조회」 단추는 노란색. 그래프 조각 클릭 · 즐겨찾기 · 필터 초기화 · 사이드바 브랜드는 바로 반영(바꿔 둔 조건도 같이). */
+function invPend(id){
+  buildInvFilters();
+  const el=document.getElementById(id); const fl=el && (el.closest('.fl') || el.closest('.chk'));
+  if(fl) fl.classList.add('pend');
+  document.getElementById('i-runBtn').classList.add('need');
+}
+function invClearPend(){
+  document.querySelectorAll('#filters-inv .pend').forEach(x=>x.classList.remove('pend'));
+  document.getElementById('i-runBtn').classList.remove('need');
+  document.getElementById('i-searchBox').value=state.invSearch||'';      // 칸에 보이는 검색어 = 지금 반영된 검색어
+  document.getElementById('i-edpBox').value=state.invEdpSearch||'';
+}
+function runInv(){
+  state.invSearch=document.getElementById('i-searchBox').value;
+  state.invEdpSearch=document.getElementById('i-edpBox').value;
+  state.openMsel=null;
+  buildInvFilters(); renderInv();
+}
+document.getElementById('i-runBtn').addEventListener('click', runInv);
+[['i-searchBox','invSearch'],['i-edpBox','invEdpSearch']].forEach(([id,k])=>{
+  document.getElementById(id).addEventListener('input',()=>{
+    const box=document.getElementById(id);
+    box.closest('.fl').classList.toggle('pend', box.value!==(state[k]||''));
+    document.getElementById('i-runBtn').classList.toggle('need', !!document.querySelector('#filters-inv .pend'));
+  });
+});
 document.getElementById('i-resetBtn').addEventListener('click',()=>{
   // 브랜드는 사이드바(전역)에서만 바꾸는 값이라 "필터 초기화"로 풀리지 않게 유지합니다
   state.invFilters={brand:state.brand,category:'ALL',model:'ALL',gender:'ALL',onlyNeed:false}; state.invSearch=''; document.getElementById('i-searchBox').value='';
@@ -2520,10 +2556,9 @@ function bindSearchApply(boxId, goId, apply){
   box.addEventListener('keydown',e=>{ if(e.key==='Enter' && !e.isComposing){ e.preventDefault(); apply(box.value); } });
   if(go) go.addEventListener('click',()=>apply(box.value));
 }
-// 두 검색칸(일반·EDP) 어느 쪽에서 Enter/검색을 눌러도 두 칸 값을 함께 적용
-const applyInvSearch=()=>{ state.invSearch=document.getElementById('i-searchBox').value; state.invEdpSearch=document.getElementById('i-edpBox').value; renderInvTable(); };
-bindSearchApply('i-searchBox','i-searchGo',applyInvSearch);
-bindSearchApply('i-edpBox','i-edpGo',applyInvSearch);
+// 두 검색칸(일반·EDP) 어느 쪽에서 Enter 를 눌러도 = 「조회」 (바꿔 둔 다른 조건도 같이 반영)
+bindSearchApply('i-searchBox',null,()=>runInv());
+bindSearchApply('i-edpBox',null,()=>runInv());
 setupFavControls('i',
   ()=>({filters:{...state.invFilters}, search:state.invSearch, edp:state.invEdpSearch||''}),
   (saved)=>{ state.invFilters={...saved.filters}; state.invSearch=saved.search||''; document.getElementById('i-searchBox').value=state.invSearch;
