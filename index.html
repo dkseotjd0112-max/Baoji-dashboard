@@ -218,6 +218,8 @@ body.frame .view > .filters{gap:6px 8px;}
 body.frame .filters .fl > label{display:none;}
 /* [2026-12-09] 「지금 조건」 칩·안내 줄 없앰 — 조건 띠가 늘 위에 있고 그래프를 누르면 그 칸에 바로 표시됨. 안내는 각 그래프 설명 끝에 */
 #o-activeBar,#o-clickHint{display:none !important;}
+.promo-cal-bar[data-pi]{cursor:pointer;}
+.promo-cal-bar[data-pi]:hover{filter:brightness(1.08);box-shadow:0 0 0 2px rgba(17,17,17,.25);}
 #o-chartRow .card > .q::after,#o-trendCard .card-head .q::after{content:" · 누르면 필터, 다시 누르면 해제";color:var(--text-tertiary);}
 .btn-run .kbd{font-size:10px;font-weight:500;opacity:.8;margin-left:3px;}
 body.frame .filters .reset{margin-left:auto;gap:6px;}
@@ -4206,7 +4208,10 @@ function renderPromoGantt(){
     plugins:[channelLabelPlugin],
     options:{
       indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      onClick:(e,el)=>{ if(el.length) goPromoSales(rows[el[0].index]); },   // [2026-12-09] 막대 → 그 기간 판매
+      onHover:(e,el)=>{ if(e.native) e.native.target.style.cursor = el.length ? 'pointer' : 'default'; },
       plugins:{ legend:{display:false}, tooltip:{ callbacks:{
+        footer:()=>'누르면 이 기간 판매(주문 분석)',
         label:(ctx)=>{ const r=rows[ctx.dataIndex]; return fmtDate(r.start)+' ~ '+fmtDate(r.end)+(r.channel?' · '+r.channel:''); }
       }}},
       scales:{
@@ -4240,6 +4245,23 @@ function renderPromoWarnings(){
 // 구글 캘린더처럼 여러 날에 걸쳐 하나로 이어지는 막대를 그리는 방식으로 교체함.
 // 같은 프로모션은 주가 바뀌어도 항상 같은 줄(레인)에 나오도록, 달 전체 기준으로 레인을 먼저
 // 배정한 뒤(구간 그래프 채색과 동일한 방식) 각 주마다 그 레인 위치에 맞춰 막대 조각을 그림.
+/* [2026-12-09] 프로모션 막대(달력·타임라인)를 누르면 주문 분석으로 넘어가 그 프로모션 기간 판매를 보여 줌.
+   기간 = 시작일~종료일, 판매처 = 프로모션 판매처(주문 자료에 있는 판매처일 때만). 브랜드·다른 조건은 그대로. 바로 반영 */
+function goPromoSales(r){
+  if(!r || !r.start || !r.end) return;
+  const ymd=d=>{ const x=new Date(d); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
+  state.ordPeriod={preset:'custom', from:ymd(r.start), to:ymd(r.end)};
+  document.getElementById('o-dateFrom').value=state.ordPeriod.from; document.getElementById('o-dateTo').value=state.ordPeriod.to;
+  const chs=new Set(state.ord.map(o=>o.channel));
+  const want=String(r.channel||'').split(/[,،·]/).map(s=>s.trim()).filter(s=>chs.has(s));
+  state.ordFilters.channel = want.length ? want : 'ALL';
+  document.querySelector('.tab-btn[data-tab="ord"]').click();
+  state.openMsel=null; buildOrdFilters(); renderOrd();
+}
+document.getElementById('promo-calGrid').addEventListener('click',e=>{
+  const b=e.target.closest('.promo-cal-bar[data-pi]'); if(!b) return;
+  goPromoSales((state.promo._calActive||[])[Number(b.dataset.pi)]);
+});
 function renderPromoCalendar(){
   const grid = document.getElementById('promo-calGrid');
   const label = document.getElementById('promo-calLabel');
@@ -4271,6 +4293,7 @@ function renderPromoCalendar(){
     r._lane = lane;
   });
 
+  state.promo._calActive = active;   // [2026-12-09] 막대 클릭 → 그 프로모션 기간 판매
   const MAX_LANES = 3, BAR_H = 18, BAR_GAP = 3, DAYNUM_H = 18;
   const weekRowH = DAYNUM_H + MAX_LANES*(BAR_H+BAR_GAP) + 6;
 
@@ -4310,7 +4333,7 @@ function renderPromoCalendar(){
       const top = DAYNUM_H + r._lane*(BAR_H+BAR_GAP);
       const style = 'left:'+left+';width:'+width+';top:'+top+'px;background:'+colorMap[r.name]+
         (overlap ? ';outline:2px solid rgba(212,47,82,1);outline-offset:-2px;' : '');
-      html += '<div class="promo-cal-bar" style="'+style+'" title="'+escAttr(r.name)+(r.channel?' · '+escAttr(r.channel):'')+'">'+escAttr(r.name)+'</div>';
+      html += '<div class="promo-cal-bar" data-pi="'+active.indexOf(r)+'" style="'+style+'" title="'+escAttr(r.name)+(r.channel?' · '+escAttr(r.channel):'')+' — 누르면 이 기간 판매(주문 분석)">'+escAttr(r.name)+'</div>';
     });
     const overflowCount = active.filter(r=>{
       if(r._lane<MAX_LANES) return false;
