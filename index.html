@@ -178,6 +178,97 @@ body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-s
 .bj-pane:not(.empty) .bj-pane-empty{display:none;}
 .bj-pane-empty{padding:40px 16px;text-align:center;color:var(--text-tertiary);font-size:13px;}
 #bj-table tr.bj-sel td:not(.bj-merge){background:rgba(44,75,184,.14) !important;}
+/* [2026-12-09] 스몰과 같은 화면 틀 (A안): 맨 위 제목 줄 → 메뉴 줄(탭·브랜드) → 조건 띠 → 작업 칸(위: 요약·그래프 / 아래: 표)만 스크롤.
+   넓은 화면만. 좁은 화면(900px 이하)·인쇄는 예전처럼 페이지 전체 스크롤 */
+.v-split{display:none;}
+/* 2026-12-09 수정: 맨 위 한 줄 = 제목 + 메뉴(탭) + 기준시각·버튼 / 조건 띠 = 기간(+조회 단추) → 검색어·브랜드·카테고리… (스몰처럼) */
+body.frame .sidebar{display:none !important;}
+body.frame .topbar .tabs{flex-direction:row;gap:2px;align-self:stretch;margin-left:18px;}
+body.frame .topbar .tab-btn{width:auto;padding:0 16px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--text-secondary);}
+body.frame .topbar .tab-btn.active{background:transparent;color:var(--color-primary-500);border-bottom-color:var(--color-primary-500);}
+body.frame .topbar .tab-btn:hover:not(.active){background:rgba(17,17,17,.04);}
+body.frame .sb-brand{margin:0;display:flex;flex-direction:row;align-items:center;gap:6px;}
+body.frame .sb-brand .sb-hint{display:none;}
+body.frame .sb-brand label{margin:0;font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text-secondary);white-space:nowrap;}
+body.frame .sb-brand select{width:auto;min-width:130px;padding:6px 28px 6px 10px;font:500 12.5px/1.2 'Pretendard',sans-serif;}
+body.frame .topbar .sb-brand{margin-left:12px;}
+/* 기간검색: [시작 → 끝 📅] [어제|오늘|최근 7일|…] 한 덩어리 */
+.o-range{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border-default);border-radius:6px;background:#fff;padding:0 6px;height:30px;}
+.o-range input[type="date"]{border:0 !important;background:transparent !important;padding:0 2px !important;font:500 12.5px/1 'Pretendard',sans-serif;color:var(--text-primary);width:118px;}
+.o-range .o-arrow{color:var(--text-tertiary);font-size:12px;}
+.o-seg{display:inline-flex;gap:0 !important;flex-wrap:nowrap !important;}
+.o-seg .period-btn{border-radius:0 !important;margin-left:-1px;background:#fff;padding:0 11px !important;height:30px;color:var(--text-primary);font-weight:500;}
+.o-seg .period-btn:first-child{border-radius:6px 0 0 6px !important;margin-left:0;}
+.o-seg .period-btn:last-child{border-radius:0 6px 6px 0 !important;}
+.o-seg .period-btn.active{position:relative;z-index:1;background:var(--color-primary-500);border-color:var(--color-primary-500);color:#fff;}
+/* 왼쪽 칸: 막대·표 그래프 한 줄에 1개, 원형 그래프 한 줄에 2개 */
+body.frame .v-top .chart-row{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+/* 칸을 좁히면 그래프도 같이 줄도록 (격자 칸이 그래프 폭에 묶여 잘리던 문제) */
+body.frame .v-top{overflow-x:hidden;}
+body.frame .v-top .card,body.frame .v-top .chart-box,body.frame .v-top .section{min-width:0;}
+body.frame .v-top .grid-2{grid-template-columns:minmax(0,1fr) !important;}
+body.frame .v-top .kpi-row{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));}
+body.frame .v-top .chart-row > .card{grid-column:1 / -1 !important;}
+body.frame .v-top .chart-row > .card:has(#o-ch-type),body.frame .v-top .chart-row > .card:has(#o-ch-cat){grid-column:auto !important;}
+.filters .fl.pend .o-range{background:#fff8d6;border-color:#e0b400;}
+.filters .fl.pend .o-seg .period-btn.active{background:#e0b400;border-color:#c89f00;color:#222;}
+/* 왼쪽 칸 그래프는 작게 (화면·인쇄 같은 높이 — 캔버스 넘침 방지 주의 참고) */
+body.frame .view > .filters{gap:6px 8px;}
+/* 칸 이름표 숨김 — 칸 안 글자(전체 브랜드·전체 카테고리…)로 뜻이 보임. 이름은 마우스를 올리면 나옴 */
+body.frame .filters .fl > label{display:none;}
+/* [2026-12-09] 「지금 조건」 칩·안내 줄 없앰 — 조건 띠가 늘 위에 있고 그래프를 누르면 그 칸에 바로 표시됨. 안내는 각 그래프 설명 끝에 */
+#o-activeBar,#o-clickHint{display:none !important;}
+#o-chartRow .card > .q::after,#o-trendCard .card-head .q::after{content:" · 누르면 필터, 다시 누르면 해제";color:var(--text-tertiary);}
+.btn-run .kbd{font-size:10px;font-weight:500;opacity:.8;margin-left:3px;}
+body.frame .filters .reset{margin-left:auto;gap:6px;}
+body.frame .filters .reset .btn-reset{padding:7px 11px;}
+body.frame .filters .msel{min-width:104px;}
+body.frame .filters .sb-brand select{min-width:110px;}
+body.frame .o-fsearch{min-width:170px;max-width:200px;flex:0 1 180px;}
+body.frame .o-range input[type="date"]{width:104px;}
+body.frame .o-seg .period-btn{padding:0 8px !important;}
+body.frame .v-top .chart-box.h-mid{height:210px;}
+body.frame .v-top .chart-box.h-tall{height:260px;}
+body.frame .v-top .card{padding:12px 14px;}
+body.frame .v-top .section{margin-bottom:12px;}
+body.frame .v-top .card .q{margin-bottom:6px;}
+@media screen and (min-width:901px){
+  html,body.frame{height:100%;}
+  body.frame{overflow:hidden;}
+  body.frame .wrap{max-width:none;height:100vh;padding:0;display:flex;flex-direction:column;}
+  body.frame .topbar{flex:0 0 auto;margin:0;padding:0 16px;gap:12px;min-height:46px;background:var(--bg-elevated);border-bottom:1px solid var(--border-default);flex-wrap:nowrap;}
+  body.frame .title h1{font-size:15px;white-space:nowrap;}
+  body.frame .title .sub{display:none;}
+  body.frame .topbar .btn-file,body.frame .topbar .btn-logout{padding:7px 14px;white-space:nowrap;}
+  body.frame .topbar .period{padding:5px 12px;}
+  body.frame .status{margin:16px;}
+  body.frame .shell.on{flex:1;min-height:0;flex-direction:column;gap:0;align-items:stretch;}
+  body.frame #dash.on{flex:1;min-height:0;display:flex;flex-direction:column;}
+  body.frame .view.on{flex:1;min-height:0;display:flex;flex-direction:column;}
+  body.frame .view > .filters{position:static;flex:0 0 auto;margin:0;border-radius:0;border-width:0 0 1px;box-shadow:none;background:#F4F6FA;}
+  /* 작업 칸 = 좌우 분할 (세로 띠): 왼쪽 요약·그래프 / 오른쪽 표 */
+  body.frame .v-body{flex:1;min-height:0;display:flex;flex-direction:row;}
+  body.frame .v-pane{overflow:auto;min-height:0;min-width:0;padding:14px 16px;}
+  body.frame .v-top{flex:0 0 auto;width:var(--topW,480px);}
+  body.frame .v-bot{flex:1 1 0;}
+  body.frame .v-body.one > .v-pane{flex:1 1 0;}
+  body.frame .v-body.top-off > .v-top{display:none;}
+  body.frame .v-top .grid-2{grid-template-columns:1fr;}
+  body.frame .v-top .kpi-row{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));}
+  /* 분할선: 얇은 선 + 가운데 ⋮ 손잡이 (끌어서 크기 조절 · 두 번 눌러 왼쪽 접기/펼치기) */
+  body.frame .v-split{display:flex;flex:0 0 7px;align-items:center;justify-content:center;cursor:col-resize;user-select:none;position:relative;background:transparent;}
+  body.frame .v-split::before{content:"";position:absolute;top:0;bottom:0;left:3px;width:1px;background:var(--border-strong);}
+  body.frame .v-split i{position:relative;display:block;width:7px;height:28px;border-radius:4px;background:var(--bg-elevated);border:1px solid var(--border-strong);
+    font-style:normal;font-size:10px;line-height:26px;text-align:center;color:var(--text-tertiary);}
+  body.frame .v-split:hover::before,body.frame .v-split.drag::before{width:3px;left:2px;background:var(--color-primary-500);}
+  body.frame .v-split:hover i,body.frame .v-split.drag i{border-color:var(--color-primary-500);color:var(--color-primary-500);}
+  body.frame .v-body.top-off > .v-split{cursor:default;}
+  body.frame .v-bot > .section:last-child{margin-bottom:0;}
+  body.frame #bj-card .tbl-scroll{max-height:calc(var(--botH,60vh) - 130px);}
+  body.frame #bj-card .bj-split.h .tbl-scroll,body.frame #bj-card .bj-split.h > .bj-pane{height:calc(var(--botH,60vh) - 130px);}
+  body.frame #bj-card .bj-split.v .tbl-scroll{max-height:calc((var(--botH,60vh) - 130px) * .45);}
+  body.frame .v-bot .tbl-scroll{max-height:calc(var(--botH,60vh) - 110px);}
+}
 
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
 .kpi{background:var(--bg-elevated);border:1px solid var(--border-default);border-radius:var(--radius-lg);padding:16px;position:relative;overflow:hidden;}
@@ -802,17 +893,17 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
         <div class="fl" id="i-searchFl"><label title="띄어쓰기 = 그리고 (둘 다 들어간 것) · 쉼표 = 또는 (하나라도) · 예: 오토 베이지, 오토 카키 · Enter 또는 「조회」로 적용">검색어 ⓘ</label>
           <div class="search o-fsearch"><span class="ic">🔍</span><input type="text" id="i-searchBox" placeholder="상품코드·모델·컬러… 예: BJM898, 오토 베이지" title="띄어쓰기 = 그리고 (둘 다 들어간 것) · 쉼표 = 또는 (하나라도) · 예: 바오지 여성, 리치 남성 · Enter 또는 「조회」로 적용" /></div></div>
         <div class="fl" id="i-edpFl"><label title="EDP넘버만 찾습니다 (일부만 써도 됨) · 쉼표 = 또는 · 검색어와 함께 쓰면 둘 다 맞는 것만 · Enter 또는 「조회」로 적용">EDP넘버 ⓘ</label>
-          <div class="search o-fsearch i-edpsearch"><span class="ic">#</span><input type="text" id="i-edpBox" placeholder="예: 132641, 141641" title="EDP넘버만 찾습니다 (일부만 써도 됨) · 쉼표 = 또는 · Enter 또는 「조회」로 적용" /></div></div>
+          <div class="search o-fsearch i-edpsearch"><span class="ic">#</span><input type="text" id="i-edpBox" placeholder="EDP넘버 예: 132641, 141641" title="EDP넘버만 찾습니다 (일부만 써도 됨) · 쉼표 = 또는 · Enter 또는 「조회」로 적용" /></div></div>
         <div class="fl"><label>카테고리</label><div class="msel" id="i-category"></div></div>
         <div class="fl"><label>모델명</label><div class="msel" id="i-model"></div></div>
         <div class="fl"><label>성별</label><div class="msel" id="i-gender"></div></div>
         <div class="chk"><input type="checkbox" id="i-onlyNeed" /><label for="i-onlyNeed">발주필요만 보기</label></div>
-        <div class="fl"><label>즐겨찾기</label><select id="i-favSelect"><option value="">선택...</option></select></div>
+        <div class="fl"><label>즐겨찾기</label><select id="i-favSelect"><option value="">즐겨찾기 선택…</option></select></div>
         <div class="reset">
           <button class="btn-run" id="i-runBtn" title="고른 조건을 반영합니다 (검색어·EDP 칸에서 Enter 도 같음) · 조건을 바꾸면 이 단추가 노란색이 됩니다">조회</button>
-          <button class="btn-reset" id="i-favSaveBtn">현재 조건 저장</button>
+          <button class="btn-reset" id="i-favSaveBtn" title="지금 조건을 즐겨찾기로 저장">조건 저장</button>
           <button class="btn-reset" id="i-favDeleteBtn">즐겨찾기 삭제</button>
-          <button class="btn-reset" id="i-resetBtn">필터 초기화</button>
+          <button class="btn-reset" id="i-resetBtn" title="조건을 처음 상태로">초기화</button>
         </div>
         <!-- [2026-08-24] "선택 없음" 때문에 결과가 0건이 됐을 때 원인과 복구 버튼을 같이 보여줍니다 -->
         <div class="filter-warn" id="i-filterWarn" style="display:none;"></div>
@@ -822,11 +913,11 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
 
       <section class="section grid-2">
         <div class="card">
-          <h3>카테고리별 재고 비중</h3><p class="q">현재고가 어느 카테고리에 몰려 있나? (조각 클릭 → 상세 필터)</p>
+          <h3>카테고리별 재고 비중</h3><p class="q">현재고가 어느 카테고리에 몰려 있나? (조각을 누르면 필터 · 다시 누르면 해제)</p>
           <div class="chart-box h-mid"><canvas id="i-ch-cat"></canvas></div>
         </div>
         <div class="card">
-          <h3>발주 우선순위 TOP 10 SKU</h3><p class="q">부족수량이 가장 큰 SKU는? (발주가 시급한 순)</p>
+          <h3>발주 우선순위 TOP 10 SKU</h3><p class="q">부족수량이 가장 큰 SKU는? (발주가 시급한 순 · 막대를 누르면 상세)</p>
           <div class="chart-box h-mid"><canvas id="i-ch-top"></canvas></div>
         </div>
       </section>
@@ -902,27 +993,22 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
     <!-- ══════════════════ 주문 분석 ══════════════════ -->
     <div class="view on" id="view-ord">
       <section class="filters" id="filters-ord">
-        <div class="fl" style="min-width:300px;">
-          <label>기간</label>
-          <div class="period-quick" id="o-periodQuick">
-            <button type="button" class="period-btn" data-p="today">오늘</button>
+        <!-- [2026-12-09] 기간 = 날짜 칸(시작 → 끝) + 빠른 선택 묶음 단추. 날짜를 고치면 직접 지정, 단추를 누르면 날짜 칸에 그 기간이 보임 -->
+        <div class="fl o-periodFl" id="o-periodFl"><label title="날짜를 직접 고치거나 오른쪽 단추로 고릅니다 · 「조회」로 적용">기간검색</label>
+          <div class="o-range" id="o-customRange">
+            <input type="date" id="o-dateFrom" title="시작일" />
+            <span class="o-arrow">→</span>
+            <input type="date" id="o-dateTo" title="종료일" />
+          </div>
+          <div class="period-quick o-seg" id="o-periodQuick">
             <button type="button" class="period-btn" data-p="yesterday">어제</button>
+            <button type="button" class="period-btn" data-p="today">오늘</button>
             <button type="button" class="period-btn" data-p="last7">최근 7일</button>
             <button type="button" class="period-btn" data-p="last1m">최근 1개월</button>
             <button type="button" class="period-btn" data-p="last3m">최근 3개월</button>
             <button type="button" class="period-btn" data-p="all">전체</button>
-            <button type="button" class="period-btn" data-p="custom">직접입력</button>
           </div>
         </div>
-        <div class="fl" id="o-customRange" style="display:none;">
-          <label>직접 선택</label>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <input type="date" id="o-dateFrom" />
-            <span style="color:var(--text-tertiary);font-size:12px;">~</span>
-            <input type="date" id="o-dateTo" />
-          </div>
-        </div>
-        <div class="filters-break"></div>
         <!-- 브랜드는 왼쪽 사이드바로 이동(전체 탭 공통). 아래 select는 숨김 상태로 유지합니다. -->
         <div class="fl" style="display:none;"><label>브랜드</label><select id="o-brand"></select></div>
         <!-- [2026-12-09] 검색어를 아래 「상세 주문 내역」에서 이 필터 줄로 옮김 (조건은 한 곳에서, 스몰과 같은 방식) -->
@@ -934,12 +1020,12 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
         <div class="fl"><label>출고유형</label><div class="msel" id="o-type"></div></div>
         <div class="fl"><label>성별</label><div class="msel" id="o-gender"></div></div>
         <div class="fl"><label>사이즈</label><div class="msel" id="o-size"></div></div>
-        <div class="fl"><label>즐겨찾기</label><select id="o-favSelect"><option value="">선택...</option></select></div>
+        <div class="fl"><label>즐겨찾기</label><select id="o-favSelect"><option value="">즐겨찾기 선택…</option></select></div>
         <div class="reset">
           <button class="btn-run" id="o-runBtn" title="고른 조건을 반영합니다 (검색어 칸에서 Enter 도 같음) · 조건을 바꾸면 이 단추가 노란색이 됩니다">조회</button>
-          <button class="btn-reset" id="o-favSaveBtn">현재 조건 저장</button>
+          <button class="btn-reset" id="o-favSaveBtn" title="지금 조건을 즐겨찾기로 저장">조건 저장</button>
           <button class="btn-reset" id="o-favDeleteBtn">즐겨찾기 삭제</button>
-          <button class="btn-reset" id="o-resetBtn">필터 초기화</button>
+          <button class="btn-reset" id="o-resetBtn" title="조건을 처음 상태로">초기화</button>
         </div>
         <div class="filter-warn" id="o-filterWarn" style="display:none;"></div>
       </section>
@@ -1686,7 +1772,7 @@ function refreshFavSelect(tab){
   const sel=document.getElementById(tab+'-favSelect'); if(!sel) return;
   const names=Object.keys(getSavedFilters(tab));
   const cur=sel.value;
-  sel.innerHTML='<option value="">선택...</option>'+names.map(n=>`<option value="${escAttr(n)}">${n}</option>`).join('');
+  sel.innerHTML='<option value="">즐겨찾기 선택…</option>'+names.map(n=>`<option value="${escAttr(n)}">${n}</option>`).join('');
   if(names.includes(cur)) sel.value=cur;
 }
 function setupFavControls(tab, getState, applyState, rebuild, render){
@@ -1822,7 +1908,10 @@ function renderInvCat(){
   const labels=Object.keys(g).sort((a,b)=>g[b]-g[a]);
   mk('i-ch-cat',{type:'doughnut',data:{labels,datasets:[{data:labels.map(l=>g[l]),backgroundColor:PALETTE,borderColor:'#FFFFFF',borderWidth:2,hoverOffset:6}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
-      onClick:(e,el)=>{if(el.length){state.invFilters.category=[labels[el[0].index]];state.openMsel=null;buildInvFilters();renderInv();}},
+      // [2026-12-09] 주문 분석과 같게: 같은 조각을 다시 누르면 해제
+      onClick:(e,el)=>{if(el.length){const lab=labels[el[0].index], cur=state.invFilters.category;
+        const same=Array.isArray(cur)&&cur.length===1&&cur[0]===lab;
+        state.invFilters.category= same ? 'ALL' : [lab]; state.openMsel=null;buildInvFilters();renderInv();}},
       plugins:{legend:{position:'right',labels:{boxWidth:11,boxHeight:11,padding:10}},
         tooltip:{...tip,callbacks:{label:c=>{const t=c.dataset.data.reduce((a,b)=>a+b,0);return ` ${c.label}: ${fmtNum(c.parsed)}개 (${(c.parsed/t*100).toFixed(1)}%)`;}}}}}});
 }
@@ -1830,6 +1919,9 @@ function renderInvTop(){
   const rows=invFilteredRows().filter(r=>r.shortage>0).slice().sort((a,b)=>b.shortage-a.shortage).slice(0,10);
   mk('i-ch-top',{type:'bar',data:{labels:rows.map(r=>r.code),datasets:[{label:'부족수량',data:rows.map(r=>r.shortage),backgroundColor:'#D42F52',borderRadius:4}]},
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      // [2026-12-09] 막대를 누르면 그 품번의 상세 판매현황
+      onClick:(e,el)=>{ if(el.length && rows[el[0].index]) openBjDetail(rows[el[0].index].code); },
+      onHover:(e,el)=>{ e.native && (e.native.target.style.cursor = el.length ? 'pointer' : 'default'); },
       plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>' 부족수량: '+fmtNum(c.parsed.x)+'개'}}},
       scales:{x:{grid:{color:GRID}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
 }
@@ -2277,6 +2369,58 @@ document.getElementById('bj-splitSeg').addEventListener('click',e=>{
     const pane=document.getElementById('bj-pane'); try{ localStorage.setItem('bjSplitSize_'+BJS.mode, parseInt(BJS.mode==='h'?pane.style.width:pane.style.height,10)); }catch(e){} });
 })();
 bjSplitApply();
+/* [2026-12-09] 스몰과 같은 화면 틀 (A안) — 각 탭의 조건 띠 아래를 작업 칸으로 묶고, 위(요약·그래프) / 아래(표)로 나눔.
+   가운데 띠를 끌어 크기 조절 · 「그래프 접기」로 표만 크게. 크기·접기는 탭마다 기억 */
+(function buildFrame(){
+  document.body.classList.add('frame');
+  // [2026-12-09] F3 = 조회 (스몰과 같음). 브라우저 「찾기」 대신 지금 탭의 「조회」를 누름
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='F3'||e.ctrlKey||e.altKey||e.shiftKey||e.metaKey) return;
+    const btn=document.querySelector('.view.on .filters .btn-run'); if(!btn) return;
+    e.preventDefault(); btn.click(); }, true);
+  document.querySelectorAll('.filters .btn-run').forEach(b=>{ b.innerHTML='조회 <span class="kbd">F3</span>'; });
+  // 이름표를 숨긴 칸은 마우스를 올리면 이름(과 설명)이 보이게
+  document.querySelectorAll('.filters .fl > label, #sidebar .sb-brand > label').forEach(l=>{ const fl=l.parentElement; if(!fl.title) fl.title=(l.title?`${l.textContent.replace('ⓘ','').trim()} — ${l.title}`:l.textContent.trim()); });
+  // 메뉴(탭)는 맨 위 제목 줄로, 브랜드는 조건 띠의 검색어 바로 뒤로 (탭을 바꾸면 그 탭 조건 띠로 따라감)
+  const tb=document.querySelector('.topbar'), tabs=document.querySelector('#sidebar .tabs'), brand=document.querySelector('#sidebar .sb-brand');
+  tb.insertBefore(tabs, tb.querySelector('.title').nextSibling);
+  const placeBrand=tab=>{
+    const after = tab==='ord' ? document.getElementById('o-searchFl') : tab==='inv' ? document.getElementById('i-edpFl') : null;
+    if(after) after.after(brand); else tabs.after(brand);
+    brand.classList.toggle('fl', !!after); };
+  document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>placeBrand(b.dataset.tab)));
+  placeBrand((document.querySelector('.tab-btn.active')||{dataset:{tab:'ord'}}).dataset.tab);
+  const SPLIT_AT={ 'view-inv':()=>document.getElementById('bj-card'), 'view-ord':()=>document.getElementById('o-table').closest('section') };
+  const ls=(k,v)=>{ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } };
+  document.querySelectorAll('#dash > .view').forEach(view=>{
+    const kids=[...view.children].filter(c=>!c.classList.contains('filters'));
+    const body=document.createElement('div'); body.className='v-body';
+    const at=SPLIT_AT[view.id] ? SPLIT_AT[view.id]() : null;
+    if(!at){ const p=document.createElement('div'); p.className='v-pane'; kids.forEach(k=>p.appendChild(k)); body.classList.add('one'); body.appendChild(p); view.appendChild(body); return; }
+    const top=document.createElement('div'), bar=document.createElement('div'), bot=document.createElement('div');
+    top.className='v-pane v-top'; bot.className='v-pane v-bot'; bar.className='v-split';
+    bar.title='끌어서 좌우 크기 조절 · 두 번 누르면 왼쪽 칸 접기/펼치기';
+    bar.innerHTML='<i>⋮</i>';
+    let toBot=false; kids.forEach(k=>{ if(k===at) toBot=true; (toBot?bot:top).appendChild(k); });
+    body.append(top,bar,bot); view.appendChild(body);
+    // [2026-12-09] 폭·접기는 모든 탭이 같은 값 (탭을 바꿔도 분할 크기가 같게)
+    const key='frameW', offKey='frameOff';
+    const fit=()=>{ const H=body.clientHeight, W=body.clientWidth; if(!H||!W) return;
+      body.classList.toggle('top-off', ls(offKey)==='1');
+      let t=Number(ls(key))||Math.round(Math.max(420,W*.31)); t=Math.max(320,Math.min(W-480,t));
+      body.style.setProperty('--topW',t+'px');
+      body.style.setProperty('--botH',H+'px'); };
+    const setOff=off=>{ body.classList.toggle('top-off',off); ls(offKey,off?'1':'0'); fit(); };
+    bar.addEventListener('dblclick',()=>setOff(!body.classList.contains('top-off')));
+    setOff(ls(offKey)==='1');
+    let drag=false;
+    bar.addEventListener('mousedown',e=>{ if(body.classList.contains('top-off')) return; drag=true; bar.classList.add('drag'); e.preventDefault(); });
+    document.addEventListener('mousemove',e=>{ if(!drag) return; const r=body.getBoundingClientRect(); ls(key,Math.round(e.clientX-r.left)); fit(); });
+    document.addEventListener('mouseup',()=>{ if(!drag) return; drag=false; bar.classList.remove('drag'); });
+    if(window.ResizeObserver) new ResizeObserver(fit).observe(body); else window.addEventListener('resize',fit);
+    fit();
+  });
+})();
 function renderBjDetail(){
   const code=BJD.code, it=state.invByCode[code]; if(!it) return;
   document.querySelectorAll('#bjd-period button').forEach(b=>b.classList.toggle('on', Number(b.dataset.w)===BJD.weeks));
@@ -2989,6 +3133,7 @@ document.getElementById('o-brandCmpBody').addEventListener('click',e=>{
   sel.value = tr.dataset.brand;
   sel.dispatchEvent(new Event('change'));
   window.scrollTo({top:0, behavior:'smooth'});
+  document.querySelectorAll('#view-ord .v-top').forEach(p=>p.scrollTo({top:0, behavior:'smooth'}));   // [2026-12-09] 화면 틀: 위 칸 맨 위로
 });
 /* ===== [2026-09-17] 추이 그래프 일/주/월 묶어보기 ==========================
    일별만 보면 주말·공휴일 때문에 들쭉날쭉해서 흐름이 안 보인다는 요청.
@@ -3569,7 +3714,12 @@ function renderPeriodButtons(){
   document.querySelectorAll('#o-periodQuick .period-btn').forEach(btn=>{
     btn.classList.toggle('active', btn.dataset.p===state.ordPeriod.preset);
   });
-  document.getElementById('o-customRange').style.display = state.ordPeriod.preset==='custom' ? 'flex' : 'none';
+  // [2026-12-09] 날짜 칸은 늘 보임: 빠른 선택이면 그 기간을 날짜 칸에 보여 줌 (직접 지정이면 고친 날짜 그대로)
+  if(state.ordPeriod.preset!=='custom'){
+    const ymd=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'';
+    let r=[null,null]; try{ r=computeOrdPeriodRange(); }catch(e){}
+    document.getElementById('o-dateFrom').value=ymd(r[0]); document.getElementById('o-dateTo').value=ymd(r[1]);
+  }
 }
 /* [2026-12-09] 위 필터 줄의 조건(기간·카테고리 등 체크·검색어)은 바꿔도 바로 다시 그리지 않고 「조회」 때 반영 (스몰과 같은 방식).
    바꾼 칸과 「조회」 단추는 노란색. 드롭다운 목록 좁히기(카테고리를 고르면 모델명 목록이 줄어드는 것)는 바로 됨.
@@ -3607,11 +3757,11 @@ document.querySelectorAll('#o-periodQuick .period-btn').forEach(btn=>{
   });
 });
 document.getElementById('o-dateFrom').addEventListener('change',e=>{
-  state.ordPeriod.preset='custom'; state.ordPeriod.from=e.target.value;
+  state.ordPeriod.preset='custom'; state.ordPeriod.from=e.target.value; state.ordPeriod.to=document.getElementById('o-dateTo').value;   // 보이는 다른 날짜 칸도 같이
   ordPend('o-customRange');
 });
 document.getElementById('o-dateTo').addEventListener('change',e=>{
-  state.ordPeriod.preset='custom'; state.ordPeriod.to=e.target.value;
+  state.ordPeriod.preset='custom'; state.ordPeriod.to=e.target.value; state.ordPeriod.from=document.getElementById('o-dateFrom').value;
   ordPend('o-customRange');
 });
 document.getElementById('o-resetBtn').addEventListener('click',()=>{
