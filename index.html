@@ -143,6 +143,41 @@ body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-s
 .o-fsearch input{padding:9px 12px 9px 34px !important;}
 .o-fsearch.i-edpsearch{min-width:150px;max-width:180px;}
 .filters .chk.pend{background:#fff8d6;outline:1px solid #e0b400;border-radius:4px;}
+/* [2026-12-09] 조회 줄 = 스몰 「조건」 줄과 같은 꼴: 이름표는 칸 왼쪽 · 낮은 칸 · 스크롤해도 화면 위에 고정 */
+.view > .filters{position:sticky;top:0;z-index:60;padding:8px 12px;gap:6px 16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(17,17,17,.07);}
+.filters .fl{flex-direction:row;align-items:center;gap:6px;}
+.filters .fl > label{white-space:nowrap;font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--text-secondary);}
+.filters select{padding:6px 28px 6px 10px;font-size:12.5px;min-width:96px;}
+.filters .msel{min-width:130px;}
+.filters .msel-btn{padding:6px 26px 6px 10px;font-size:12.5px;}
+.filters .period-btn{padding:6px 10px;}
+.o-fsearch{min-width:200px;max-width:230px;flex:0 1 230px;}
+.o-fsearch input{padding:6px 10px 6px 30px !important;font-size:12.5px;}
+.o-fsearch .ic{left:10px;font-size:12px;}
+.o-fsearch.i-edpsearch{min-width:120px;max-width:150px;flex:0 1 150px;}
+.filters .reset .btn-reset{padding:7px 14px;}
+.filters .reset .btn-run{padding:7px 20px;}
+#o-customRange input[type="date"]{padding:5px 8px;}
+/* [2026-12-09] 재고표 화면 분할 (스몰 좌우·위아래 분할과 같은 방식) — 품번을 누르면 나눈 칸에 상세 */
+.bj-seg{display:inline-flex;border:1px solid var(--border-strong);border-radius:6px;overflow:hidden;margin-left:4px;}
+.bj-seg button{font:600 11.5px/1 'Pretendard',sans-serif;border:0;border-left:1px solid var(--border-default);background:transparent;color:var(--text-secondary);padding:5px 9px;cursor:pointer;}
+.bj-seg button:first-child{border-left:0;}
+.bj-seg button.on{background:var(--color-primary-500);color:#fff;}
+.bj-split > .bj-splitter,.bj-split > .bj-pane{display:none;}
+.bj-split.h{display:flex;align-items:stretch;}
+.bj-split.v{display:flex;flex-direction:column;}
+.bj-split.h > .bj-main,.bj-split.v > .bj-main{flex:1;min-width:0;min-height:0;}
+.bj-split.h > .bj-splitter,.bj-split.v > .bj-splitter{display:block;flex:0 0 7px;border-radius:3px;}
+.bj-split.h > .bj-splitter{cursor:col-resize;} .bj-split.v > .bj-splitter{cursor:row-resize;}
+.bj-splitter:hover,.bj-splitter.drag{background:var(--color-primary-100);}
+.bj-split.h > .bj-pane,.bj-split.v > .bj-pane{display:block;flex:0 0 auto;overflow:auto;border:1px solid var(--border-default);border-radius:var(--radius-md);background:var(--bg-elevated);}
+#bj-card .bj-split.h .tbl-scroll,.bj-split.h > .bj-pane{height:calc(100vh - 140px);max-height:none;}
+#bj-card .bj-split.v .tbl-scroll{max-height:40vh;}
+.bj-pane .bjd-box{padding:12px 14px;}
+.bj-pane.empty .bjd-box{display:none;}
+.bj-pane:not(.empty) .bj-pane-empty{display:none;}
+.bj-pane-empty{padding:40px 16px;text-align:center;color:var(--text-tertiary);font-size:13px;}
+#bj-table tr.bj-sel td:not(.bj-merge){background:rgba(44,75,184,.14) !important;}
 
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
 .kpi{background:var(--bg-elevated);border:1px solid var(--border-default);border-radius:var(--radius-lg);padding:16px;position:relative;overflow:hidden;}
@@ -808,8 +843,11 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <!-- [2026-12-02] 지금 화면(검색·필터로 보이는 품목)의 고친 발주필요수량만 자동 계산값으로 되돌림 -->
           <button type="button" class="btn-file" id="bj-poReset" title="지금 표에 보이는 품목 중 발주필요수량을 고친 것만 자동 계산값(목표 보유 기준)으로 되돌립니다" style="display:none">고친 수량 되돌리기</button>
           <label class="bj-review-ctl" for="bj-hideStop" title="vol5 마스터테이블 판매상태가 단종·공급불가인 SKU를 표에서 숨깁니다"><input type="checkbox" id="bj-hideStop" style="width:auto;">단종·공급불가 숨김</label>
+          <!-- [2026-12-09] 화면 분할 (스몰과 같은 방식): 품번을 누르면 상세가 창 / 표 옆 / 표 아래에 -->
+          <span class="bj-review-ctl" title="품번을 눌렀을 때 상세를 어디에 보일지 고릅니다. 좌우·위아래 = 표와 상세를 같이 보기 (가운데 띠를 끌어 크기 조절)">상세 보기<span class="bj-seg" id="bj-splitSeg"><button type="button" data-m="pop">창</button><button type="button" data-m="h">좌우 분할</button><button type="button" data-m="v">위아래 분할</button></span></span>
           <span class="row-count" id="bj-rowCount"></span>
         </div>
+        <div class="bj-split" id="bj-split"><div class="bj-main">
         <div class="tbl-scroll">
           <!-- [2026-12-02] 머리글 두 줄: 「현재」(재고·보유개월) · 「발주 후」(발주필요수량·입고예정·보유개월) — 사용자 양식 -->
           <table id="bj-table"><thead><tr class="g1">
@@ -821,6 +859,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
             <th class="num bj-grp-after" title="발주필요수량 = 하루판매 × 목표 보유 − (본사재고 + 그로스재고 + 입고예정). 칸을 눌러 직접 고칠 수 있음 (지우면 자동 계산값)">발주필요<br>수량</th><th class="num bj-grp-after" title="입고 예정수량">입고예정<br>수량</th><th class="num bj-grp-after" title="발주 후 보유개월 = (본사재고 + 그로스재고 + 입고예정 + 발주필요수량) ÷ 하루판매 ÷ 30">보유<br>개월</th>
           </tr></thead><tbody id="bj-tbody"></tbody></table>
         </div>
+        </div><div class="bj-splitter" id="bj-splitter" title="끌어서 크기 조절"></div><div class="bj-pane empty" id="bj-pane"><div class="bj-pane-empty">품번을 누르면 여기에 상세 판매현황이 나옵니다</div></div></div>
       </section>
 
       <!-- [2026-10-13] 바오지 재고표 이미지 클릭 → 크게 보기 -->
@@ -2194,10 +2233,50 @@ function openBjDetail(code){
   document.getElementById('bjd-title').textContent = (it.color ? `${it.model||''} ${it.color}`.trim() : '') || it.name || it.model;
   const po=(state.poOpen&&state.poOpen[code])||0;
   document.getElementById('bjd-sub').textContent = `${code} · 사이즈 ${it.size||'-'} · 본사재고 ${fmtNum(it.stock)} · 그로스재고 ${fmtNum(it.groStock||0)} · 입고예정수량 ${po>0?fmtNum(po):'-'}${it.saleStatus?` · ${it.saleStatus} (발주 판단 제외)`:''}`;
-  document.getElementById('bjd-overlay').style.display='flex';
+  // [2026-12-09] 분할 보기면 재고표 옆/아래 칸에, 아니면(또는 다른 탭에서 열면) 지금처럼 창으로
+  if(bjInPane()){ bjBoxTo('pane'); document.getElementById('bj-pane').classList.remove('empty'); }
+  else { bjBoxTo('pop'); document.getElementById('bjd-overlay').style.display='flex'; }
+  bjMarkSel(code);
   renderBjDetail();
 }
-function closeBjDetail(){ document.getElementById('bjd-overlay').style.display='none'; destroy('bjd-chart'); BJD.code=null; }
+function closeBjDetail(){ document.getElementById('bjd-overlay').style.display='none'; document.getElementById('bj-pane').classList.add('empty'); destroy('bjd-chart'); BJD.code=null; bjMarkSel(null); }
+/* [2026-12-09] 재고표 화면 분할 (스몰 split-h / split-v 와 같은 방식) */
+const BJS={mode:(()=>{ try{ return localStorage.getItem('bjSplit')||'pop'; }catch(e){ return 'pop'; } })()};
+function bjInPane(){ return BJS.mode!=='pop' && document.getElementById('view-inv').classList.contains('on'); }
+function bjBoxTo(where){
+  const box=document.querySelector('.bjd-box'), pane=document.getElementById('bj-pane'), ov=document.getElementById('bjd-overlay');
+  if(where==='pane'){ if(box.parentElement!==pane) pane.appendChild(box); ov.style.display='none'; }
+  else if(box.parentElement!==ov) ov.appendChild(box);
+}
+function bjMarkSel(code){
+  document.querySelectorAll('#bj-tbody tr.bj-sel').forEach(tr=>tr.classList.remove('bj-sel'));
+  if(code==null) return;
+  document.querySelectorAll('#bj-tbody a.bj-code').forEach(a=>{ if(a.dataset.code===code){ const tr=a.closest('tr'); if(tr) tr.classList.add('bj-sel'); } });
+}
+function bjSplitApply(){
+  const sp=document.getElementById('bj-split'), pane=document.getElementById('bj-pane');
+  sp.classList.remove('h','v'); if(BJS.mode!=='pop') sp.classList.add(BJS.mode);
+  document.querySelectorAll('#bj-splitSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===BJS.mode));
+  let sz=null; try{ sz=Number(localStorage.getItem('bjSplitSize_'+BJS.mode))||null; }catch(e){}
+  pane.style.width = BJS.mode==='h' ? (sz||560)+'px' : '';
+  pane.style.height = BJS.mode==='v' ? (sz||440)+'px' : '';
+  if(BJD.code){ if(BJS.mode==='pop'){ bjBoxTo('pop'); pane.classList.add('empty'); document.getElementById('bjd-overlay').style.display='flex'; }
+                else { bjBoxTo('pane'); pane.classList.remove('empty'); } renderBjDetail(); }
+}
+document.getElementById('bj-splitSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-m]'); if(!b) return; BJS.mode=b.dataset.m;
+  try{ localStorage.setItem('bjSplit',BJS.mode); }catch(err){} bjSplitApply(); });
+(function(){   // 가운데 띠를 끌어 크기 조절
+  const sv=document.getElementById('bj-splitter'); let on=false;
+  sv.addEventListener('mousedown',e=>{ if(BJS.mode==='pop') return; on=true; sv.classList.add('drag'); document.body.style.userSelect='none'; e.preventDefault(); });
+  document.addEventListener('mousemove',e=>{ if(!on) return;
+    const r=document.getElementById('bj-split').getBoundingClientRect(), pane=document.getElementById('bj-pane');
+    if(BJS.mode==='h') pane.style.width=Math.round(Math.max(340,Math.min(r.width-320,r.right-e.clientX)))+'px';
+    else pane.style.height=Math.round(Math.max(220,Math.min(1000,r.bottom-e.clientY)))+'px'; });
+  document.addEventListener('mouseup',()=>{ if(!on) return; on=false; sv.classList.remove('drag'); document.body.style.userSelect='';
+    const pane=document.getElementById('bj-pane'); try{ localStorage.setItem('bjSplitSize_'+BJS.mode, parseInt(BJS.mode==='h'?pane.style.width:pane.style.height,10)); }catch(e){} });
+})();
+bjSplitApply();
 function renderBjDetail(){
   const code=BJD.code, it=state.invByCode[code]; if(!it) return;
   document.querySelectorAll('#bjd-period button').forEach(b=>b.classList.toggle('on', Number(b.dataset.w)===BJD.weeks));
