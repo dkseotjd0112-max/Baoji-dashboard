@@ -398,6 +398,16 @@ body.frame .v-top .card .q{margin-bottom:6px;}
 .mx-tbl{border:1px solid var(--border-default);}
 .mx-tbl th,.mx-tbl td{border:1px solid var(--border-default);}
 .mx-tbl .mx-it{white-space:nowrap;}
+/* [2026-12-10] 매트릭스 HTML 말풍선 */
+#mx-tip{position:fixed;z-index:9999;pointer-events:none;opacity:0;transition:opacity .1s;background:#fff;color:#333;border:1px solid var(--border-default);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:8px 10px;font-size:11.5px;line-height:1.45;max-width:340px;}
+#mx-tip .mt-h{font-weight:700;margin-bottom:4px;color:#111;}
+#mx-tip .mt-it+.mt-it{margin-top:5px;}
+#mx-tip .mt-n{color:#333;}
+#mx-tip .mt-n b{color:#111;font-weight:800;}
+#mx-tip .mt-n i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px;}
+#mx-tip .mt-s{color:#8A8F99;}
+#mx-tip .mt-v{padding-left:14px;color:#555;}
+#mx-tip .mt-f{margin-top:6px;color:#8A8F99;font-size:10.5px;}
 .mx-tbl tfoot td{font-weight:700;background:rgba(17,17,17,.03);}
 .mx-tbl .mx-code{display:inline;margin:0;padding:0;border:0;font-size:11.5px;color:var(--text-primary);text-decoration:none;white-space:nowrap;}
 .mx-tbl .mx-code:hover{color:var(--qc);text-decoration:underline;}
@@ -1994,6 +2004,29 @@ const MX_Q={
   C:{t:'덜 팔림 · 재고 적음', c:'#B7791F', bg:'rgba(183,121,31,.07)'},
   D:{t:'덜 팔림 · 재고 많음', c:'#8A8F99', bg:'rgba(138,143,153,.08)'}
 };
+/* [2026-12-10] 매트릭스 말풍선 (HTML) — 점이 겹치면 점마다: 등급 · **모델 · 색상** [상태] / 월판매 / 재고 */
+function mxTooltip(ctx){
+  const {chart, tooltip:t}=ctx;
+  let el=document.getElementById('mx-tip');
+  if(!el){ el=document.createElement('div'); el.id='mx-tip'; document.body.appendChild(el); }
+  if(!t || t.opacity===0 || !t.dataPoints || !t.dataPoints.length){ el.style.opacity=0; return; }
+  const h=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const pts=t.dataPoints, many=pts.length>1;
+  const nameHtml=it=>`<b>${h(it.g.model)}${MX_UNIT==='model'||!it.g.color?'':' · '+h(it.g.color)}</b>`;
+  el.innerHTML=(many?`<div class="mt-h">겹친 점 ${pts.length}개</div>`:'')+
+    pts.map(p=>{ const it=p.raw.it;
+      return `<div class="mt-it"><div class="mt-n"><i style="background:${MX_Q[it.q].c}"></i>${it.q}등급 · ${nameHtml(it)}${it.g.status?` <span class="mt-s">[${h(it.g.status)}]</span>`:''}</div>`+
+        `<div class="mt-v">월 평균판매 ${fmtNum(it.month)}개 (${MX_UNIT==='model'&&it.g.cs.size>1?'색상 '+it.g.cs.size+'개 · ':''}사이즈 ${it.g.n}개 합)</div>`+
+        `<div class="mt-v">재고 ${fmtNum(it.stock)}개${isFinite(it.days)?' = '+fmtNum(Math.round(it.days))+'일치':' · 판매 없음'}</div></div>`; }).join('')+
+    `<div class="mt-f">${many?'누르면 맨 위 점을 재고표에서 검색 · 아래 표의 이름을 눌러도 됨':'누르면 재고표에서 검색'}</div>`;
+  const r=chart.canvas.getBoundingClientRect();
+  el.style.opacity=1; el.style.left='0px'; el.style.top='0px';
+  const w=el.offsetWidth, ht=el.offsetHeight;
+  let x=r.left+t.caretX+12, y=r.top+t.caretY-ht/2;
+  if(x+w>innerWidth-8) x=r.left+t.caretX-w-12;
+  y=Math.max(8, Math.min(y, innerHeight-ht-8));
+  el.style.left=Math.max(8,x)+'px'; el.style.top=y+'px';
+}
 const mxKey=(brand,model,color)=>String(brand||'').trim()+'|'+String(model||'').trim()+'|'+(MX_UNIT==='model'?'':String(color||'').trim());
 let MX_SEL=null;
 const MX_X0=0.3, MX_Y0=0.5;   // 로그 눈금에 0을 놓을 자리
@@ -2100,13 +2133,8 @@ function renderInvMatrix(){
       onHover:(e,el)=>{ e.native && (e.native.target.style.cursor = el.length ? 'pointer' : 'default'); },
       plugins:{legend:{display:false},
         // [2026-12-10] 점이 겹치면 점마다 이름을 붙임 (예전엔 제목에 첫 점 이름만 나와 나머지가 누구인지 몰랐음)
-        tooltip:{...tip,callbacks:{title:c=>{ const nm=it=>it.q+'등급 · '+mxName(it)+(it.g.status?' ['+it.g.status+']':'');
-            return c.length>1 ? '겹친 점 '+c.length+'개' : nm(c[0].raw.it); },
-          label:c=>{ const it=c.raw.it, many=c.chart.tooltip.dataPoints.length>1;
-            return [...(many?[' '+it.q+'등급 · '+mxName(it)+(it.g.status?' ['+it.g.status+']':'')]:[]),
-              (many?'   ':' ')+'월 평균판매 '+fmtNum(it.month)+'개 ('+(MX_UNIT==='model'&&it.g.cs.size>1?'색상 '+it.g.cs.size+'개 · ':'')+'사이즈 '+it.g.n+'개 합)',
-              (many?'   ':' ')+'재고 '+fmtNum(it.stock)+'개'+(isFinite(it.days)?' = '+fmtNum(Math.round(it.days))+'일치':' · 판매 없음')]; },
-          footer:c=> c.length>1 ? '누르면 맨 위 점을 재고표에서 검색 · 아래 표의 이름을 눌러도 됨' : '누르면 재고표에서 검색'}}},
+        // [2026-12-10] 모델명·색상을 굵게 하려고 HTML 말풍선으로 (Chart.js 기본 말풍선은 줄 일부만 굵게 못 함)
+        tooltip:{enabled:false, external:mxTooltip}},
       scales:{x:{type:'logarithmic',min:AX.min,max:AX.max,title:{display:true,text:'월 평균판매(개) →',color:'#111',font:{size:13,weight:'700'}},grid:{display:false},ticks:{autoSkip:false,callback:tickX,font:{size:10}},afterBuildTicks:s=>{ s.ticks=ticksOf(AX, list.map(x=>x.month)); }},
         y:{type:'logarithmic',min:AY.min,max:AY.max,title:{display:true,text:'현재고(개) →',color:'#111',font:{size:13,weight:'700'}},grid:{display:false},ticks:{autoSkip:false,callback:tickY,font:{size:10}},afterBuildTicks:s=>{ s.ticks=ticksOf(AY, list.map(x=>x.stock)); }}}}});
   // 칸: 그래프와 같은 방향 (위 = 재고 충분, 오른쪽 = 잘 팔림)
