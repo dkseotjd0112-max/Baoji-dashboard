@@ -2099,8 +2099,14 @@ function renderInvMatrix(){
       onClick:(e,el)=>{ if(el.length){ const p=el[0]; mxSearch(ds[p.datasetIndex].data[p.index].it); } },
       onHover:(e,el)=>{ e.native && (e.native.target.style.cursor = el.length ? 'pointer' : 'default'); },
       plugins:{legend:{display:false},
-        tooltip:{...tip,callbacks:{title:c=>{ const it=c[0].raw.it; return it.q+'등급 · '+mxName(it)+(it.g.status?' ['+it.g.status+']':''); },
-          label:c=>{ const it=c.raw.it; return [' 월 평균판매 '+fmtNum(it.month)+'개 ('+(MX_UNIT==='model'&&it.g.cs.size>1?'색상 '+it.g.cs.size+'개 · ':'')+'사이즈 '+it.g.n+'개 합)', ' 재고 '+fmtNum(it.stock)+'개'+(isFinite(it.days)?' = '+fmtNum(Math.round(it.days))+'일치':' · 판매 없음'), ' 누르면 재고표에서 검색']; }}}},
+        // [2026-12-10] 점이 겹치면 점마다 이름을 붙임 (예전엔 제목에 첫 점 이름만 나와 나머지가 누구인지 몰랐음)
+        tooltip:{...tip,callbacks:{title:c=>{ const nm=it=>it.q+'등급 · '+mxName(it)+(it.g.status?' ['+it.g.status+']':'');
+            return c.length>1 ? '겹친 점 '+c.length+'개' : nm(c[0].raw.it); },
+          label:c=>{ const it=c.raw.it, many=c.chart.tooltip.dataPoints.length>1;
+            return [...(many?[' '+it.q+'등급 · '+mxName(it)+(it.g.status?' ['+it.g.status+']':'')]:[]),
+              (many?'   ':' ')+'월 평균판매 '+fmtNum(it.month)+'개 ('+(MX_UNIT==='model'&&it.g.cs.size>1?'색상 '+it.g.cs.size+'개 · ':'')+'사이즈 '+it.g.n+'개 합)',
+              (many?'   ':' ')+'재고 '+fmtNum(it.stock)+'개'+(isFinite(it.days)?' = '+fmtNum(Math.round(it.days))+'일치':' · 판매 없음')]; },
+          footer:c=> c.length>1 ? '누르면 맨 위 점을 재고표에서 검색 · 아래 표의 이름을 눌러도 됨' : '누르면 재고표에서 검색'}}},
       scales:{x:{type:'logarithmic',min:AX.min,max:AX.max,title:{display:true,text:'월 평균판매(개) →',color:'#111',font:{size:13,weight:'700'}},grid:{display:false},ticks:{autoSkip:false,callback:tickX,font:{size:10}},afterBuildTicks:s=>{ s.ticks=ticksOf(AX, list.map(x=>x.month)); }},
         y:{type:'logarithmic',min:AY.min,max:AY.max,title:{display:true,text:'현재고(개) →',color:'#111',font:{size:13,weight:'700'}},grid:{display:false},ticks:{autoSkip:false,callback:tickY,font:{size:10}},afterBuildTicks:s=>{ s.ticks=ticksOf(AY, list.map(x=>x.stock)); }}}}});
   // 칸: 그래프와 같은 방향 (위 = 재고 충분, 오른쪽 = 잘 팔림)
