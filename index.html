@@ -280,7 +280,10 @@ body.frame .v-top .card .q{margin-bottom:6px;}
   body.frame #bj-card .bj-split.h .tbl-scroll,body.frame #bj-card .bj-split.h > .bj-pane{height:calc(var(--botH,60vh) - 130px);}
   body.frame #bj-card .bj-split.v .tbl-scroll{max-height:calc((var(--botH,60vh) - 130px) * .45);}
   body.frame .v-bot .tbl-scroll{max-height:calc(var(--botH,60vh) - 110px);}
+  /* [2026-12-10] 주문 분석 표·상세 칸 높이 = 재고 화면과 같게 */
+  body.frame #o-split .tbl-scroll,body.frame #o-split > .bj-pane{height:calc(var(--botH,60vh) - 110px);max-height:none;}
 }
+#o-table tr.bj-sel td{background:rgba(44,75,184,.14) !important;}
 
 .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px;}
 .kpi{background:var(--bg-elevated);border:1px solid var(--border-default);border-radius:var(--radius-lg);padding:16px;position:relative;overflow:hidden;}
@@ -1241,9 +1244,12 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <button class="btn-file" id="o-exportBtn">엑셀로 내보내기</button>
           <span class="row-count" id="o-rowCount"></span>
         </div>
+        <!-- [2026-12-10] 재고 화면처럼 표 오른쪽에 상세 칸 (상품코드를 누르면 같은 SKU 상세) -->
+        <div class="bj-split h" id="o-split"><div class="bj-main">
         <div class="tbl-scroll">
           <table id="o-table"><thead><tr id="o-theadRow"></tr></thead><tbody id="o-tbody"></tbody></table>
         </div>
+        </div><div class="bj-splitter" id="o-splitter" title="끌어서 크기 조절"></div><div class="bj-pane empty" id="o-pane"><div class="bj-pane-empty">상품코드를 누르면 여기에 상세 판매현황이 나옵니다</div></div></div>
       </section>
 
       <!-- [2026-12-10] 주문 분석 탭 「AI에게 물어보기」 삭제 (사용자 요청) -->
@@ -2446,8 +2452,8 @@ function renderBjTable(){
   document.getElementById('bj-rowCount').innerHTML=
     // [2026-10-16] 쉬운 문구: 색마다 "지금 발주하면 어떻게 되는지"로 설명. 건수는 색별로 따로(분홍 = 발주필요 중 긴급 제외)
     // [2026-10-21 검토사본] 긴급은 발주필요에 합치고, 그중 결품 예상 건수만 따로 표시
-    `<span class="bj-legend" title="보유가 목표 ${bjSettings().months}개월보다 짧은 품목">발주 대상 ${fmtNum(needCnt)}건${urgentCnt?` (결품 예상 ${fmtNum(urgentCnt)})`:''}</span> `+
-    `<span class="bj-legend-note">하루판매 = 최근 ${BJD.RATE_DAYS}일 판매 ÷ 재고 있던 날 (품절일 제외, ${BJD_MIN_STOCK_DAYS}일 미만은 판단 보류) · 보유 = (본사재고+그로스재고+입고예정) ÷ 하루판매${state.groInvAt?` (그로스재고 ${esc(state.groInvAt)} 기준)`:''} · 바오지: 보유가 목표 ${bjSettings().months}개월보다 짧으면 발주수량 = 하루판매 × ${bjSettings().target}일 − 보유, 결품 예상 = 보유일수 &lt; 리드타임 ${BJ_LEAD_DAYS}일 · 그 밖의 브랜드: 기존 기준(리드타임 7 + 여유 7일, 수량 = 28일치 − 보유) · 줄에 마우스를 올리면 계산 근거</span>`+
+    // [2026-12-10] 긴 계산 설명은 지우고 「발주 대상」 표에 마우스를 올리면 보이게 (사용자 요청: 필수 내용만)
+    `<span class="bj-legend" title="보유가 목표 ${bjSettings().months}개월보다 짧은 품목&#10;하루판매 = 최근 ${BJD.RATE_DAYS}일 판매 ÷ 재고 있던 날 (품절일 제외, ${BJD_MIN_STOCK_DAYS}일 미만은 판단 보류)&#10;보유 = (본사재고+그로스재고+입고예정) ÷ 하루판매${state.groInvAt?` (그로스재고 ${esc(state.groInvAt)} 기준)`:''}&#10;바오지: 발주수량 = 하루판매 × ${bjSettings().target}일 − 보유 · 결품 예상 = 보유일수 &lt; 리드타임 ${BJ_LEAD_DAYS}일&#10;그 밖의 브랜드: 리드타임 7 + 여유 7일, 수량 = 28일치 − 보유&#10;줄에 마우스를 올리면 계산 근거">발주 대상 ${fmtNum(needCnt)}건${urgentCnt?` (결품 예상 ${fmtNum(urgentCnt)})`:''}</span> `+
     (stopAll?` <span class="bj-legend bj-legend-stop" title="vol5 마스터테이블 판매상태가 단종·공급불가·발주보류인 SKU. 발주 판단에서 뺍니다">단종·공급불가·발주보류 ${fmtNum(stopAll)}건 · 발주 안 함${hideStop?' (숨김)':''}</span>`:'')+
     ` · 모델·색상 ${fmtNum(groups.length)}개 · SKU ${fmtNum(rows.length)}건`;
 }
@@ -2638,24 +2644,29 @@ function openBjDetail(code){
   const po=(state.poOpen&&state.poOpen[code])||0;
   document.getElementById('bjd-sub').textContent = `${code} · 사이즈 ${it.size||'-'} · 본사재고 ${fmtNum(it.stock)} · 그로스재고 ${fmtNum(it.groStock||0)} · 입고예정수량 ${po>0?fmtNum(po):'-'}${it.saleStatus?` · ${it.saleStatus} (발주 판단 제외)`:''}`;
   // [2026-12-09] 분할 보기면 재고표 옆/아래 칸에, 아니면(또는 다른 탭에서 열면) 지금처럼 창으로
-  if(bjInPane()){ bjBoxTo('pane'); document.getElementById('bj-pane').classList.remove('empty'); }
+  if(bjInPane()){ bjBoxTo('pane'); bjCurPane().classList.remove('empty'); }
   else { bjBoxTo('pop'); document.getElementById('bjd-overlay').style.display='flex'; }
   bjMarkSel(code);
   renderBjDetail();
 }
-function closeBjDetail(){ document.getElementById('bjd-overlay').style.display='none'; document.getElementById('bj-pane').classList.add('empty'); destroy('bjd-chart'); BJD.code=null; bjMarkSel(null); }
+function closeBjDetail(){ document.getElementById('bjd-overlay').style.display='none'; document.querySelectorAll('#bj-pane,#o-pane').forEach(p=>p.classList.add('empty')); destroy('bjd-chart'); BJD.code=null; bjMarkSel(null); }
 /* [2026-12-09] 재고표 화면 분할 (스몰 split-h / split-v 와 같은 방식) */
 const BJS={mode:(()=>{ try{ return localStorage.getItem('bjSplit')||'pop'; }catch(e){ return 'pop'; } })()};
-function bjInPane(){ return BJS.mode!=='pop' && document.getElementById('view-inv').classList.contains('on'); }
+/* [2026-12-10] 주문 분석 탭도 표 오른쪽 상세 칸(#o-pane)에 같은 상세를 보여 줌 (늘 좌우 분할) */
+function bjOrdOn(){ const v=document.getElementById('view-ord'); return !!(v && v.classList.contains('on')); }
+function bjCurPane(){ return document.getElementById(bjOrdOn()?'o-pane':'bj-pane'); }
+function bjInPane(){ return bjOrdOn() || (BJS.mode!=='pop' && document.getElementById('view-inv').classList.contains('on')); }
 function bjBoxTo(where){
-  const box=document.querySelector('.bjd-box'), pane=document.getElementById('bj-pane'), ov=document.getElementById('bjd-overlay');
+  const box=document.querySelector('.bjd-box'), pane=bjCurPane(), ov=document.getElementById('bjd-overlay');
+  // 상세 상자는 하나뿐이라, 옮겨 가면 다른 칸은 빈 안내로 되돌림
+  document.querySelectorAll('#bj-pane,#o-pane').forEach(p=>{ if(where!=='pane' || p!==pane) p.classList.add('empty'); });
   if(where==='pane'){ if(box.parentElement!==pane) pane.appendChild(box); ov.style.display='none'; }
   else if(box.parentElement!==ov) ov.appendChild(box);
 }
 function bjMarkSel(code){
-  document.querySelectorAll('#bj-tbody tr.bj-sel').forEach(tr=>tr.classList.remove('bj-sel'));
+  document.querySelectorAll('#bj-tbody tr.bj-sel, #o-tbody tr.bj-sel').forEach(tr=>tr.classList.remove('bj-sel'));
   if(code==null) return;
-  document.querySelectorAll('#bj-tbody a.bj-code').forEach(a=>{ if(a.dataset.code===code){ const tr=a.closest('tr'); if(tr) tr.classList.add('bj-sel'); } });
+  document.querySelectorAll('#bj-tbody a.bj-code, #o-tbody a.bj-code').forEach(a=>{ if(a.dataset.code===code){ const tr=a.closest('tr'); if(tr) tr.classList.add('bj-sel'); } });
 }
 function bjSplitApply(){
   const sp=document.getElementById('bj-split'), pane=document.getElementById('bj-pane');
@@ -2664,6 +2675,8 @@ function bjSplitApply(){
   let sz=null; try{ sz=Number(localStorage.getItem('bjSplitSize_'+BJS.mode))||null; }catch(e){}
   pane.style.width = BJS.mode==='h' ? (sz||560)+'px' : '';
   pane.style.height = BJS.mode==='v' ? (sz||440)+'px' : '';
+  const op=document.getElementById('o-pane'); if(op) op.style.width=((BJS.mode==='h'&&sz)||Number(localStorage.getItem('bjSplitSize_h'))||560)+'px';
+  if(bjOrdOn()) return;   // 주문 분석 탭에서는 재고 분할 방식과 상관없이 오른쪽 칸 그대로
   if(BJD.code){ if(BJS.mode==='pop'){ bjBoxTo('pop'); pane.classList.add('empty'); document.getElementById('bjd-overlay').style.display='flex'; }
                 else { bjBoxTo('pane'); pane.classList.remove('empty'); } renderBjDetail(); }
 }
@@ -2678,7 +2691,20 @@ document.getElementById('bj-splitSeg').addEventListener('click',e=>{
     if(BJS.mode==='h') pane.style.width=Math.round(Math.max(340,Math.min(r.width-320,r.right-e.clientX)))+'px';
     else pane.style.height=Math.round(Math.max(220,Math.min(1000,r.bottom-e.clientY)))+'px'; });
   document.addEventListener('mouseup',()=>{ if(!on) return; on=false; sv.classList.remove('drag'); document.body.style.userSelect='';
-    const pane=document.getElementById('bj-pane'); try{ localStorage.setItem('bjSplitSize_'+BJS.mode, parseInt(BJS.mode==='h'?pane.style.width:pane.style.height,10)); }catch(e){} });
+    const pane=document.getElementById('bj-pane'); try{ localStorage.setItem('bjSplitSize_'+BJS.mode, parseInt(BJS.mode==='h'?pane.style.width:pane.style.height,10)); }catch(e){}
+    if(BJS.mode==='h') document.getElementById('o-pane').style.width=pane.style.width; });   // 주문 분석 상세 칸도 같은 폭
+})();
+(function(){   // [2026-12-10] 주문 분석 상세 칸 폭 조절 — 재고 화면 좌우 분할과 같은 폭 값(bjSplitSize_h)을 씀
+  const sv=document.getElementById('o-splitter'); if(!sv) return; let on=false;
+  sv.addEventListener('mousedown',e=>{ on=true; sv.classList.add('drag'); document.body.style.userSelect='none'; e.preventDefault(); });
+  document.addEventListener('mousemove',e=>{ if(!on) return;
+    const r=document.getElementById('o-split').getBoundingClientRect();
+    document.getElementById('o-pane').style.width=Math.round(Math.max(340,Math.min(r.width-320,r.right-e.clientX)))+'px'; });
+  document.addEventListener('mouseup',()=>{ if(!on) return; on=false; sv.classList.remove('drag'); document.body.style.userSelect='';
+    const w=parseInt(document.getElementById('o-pane').style.width,10);
+    try{ localStorage.setItem('bjSplitSize_h', w); }catch(e){}
+    if(BJS.mode==='h') document.getElementById('bj-pane').style.width=w+'px';
+    if(BJD.code && bjOrdOn()) renderBjDetail(); });
 })();
 bjSplitApply();
 /* [2026-12-09] 스몰과 같은 화면 틀 (A안) — 각 탭의 조건 띠 아래를 작업 칸으로 묶고, 위(요약·그래프) / 아래(표)로 나눔.
