@@ -304,6 +304,55 @@ body.frame .v-top .card .q{margin-bottom:6px;}
 /* [2026-12-10] 상세 칸 기간별 표에도 칸 경계선 (위 계산표와 같은 선) — 원래는 가로줄만 있는 기본 표 모양이었음 */
 #bjd-table{border-collapse:collapse;}
 #bjd-table th,#bjd-table td{border:1px solid var(--border-default);}
+/* [2026-12-11] 전체 비율 2:6:2 (사용자 요청) → 상세 칸이 화면의 20% 라 칸 안의 것을 촘촘하게: 글자 작게, 요약은 3칸씩 두 줄, 표 여백 줄임
+   (창으로 여는 상세는 넓으므로 그대로 — .bj-pane 안에만 적용) */
+.bj-pane .bjd-box{padding:10px 10px 12px;}
+.bj-pane .bjd-head{gap:8px;margin-bottom:8px;}
+.bj-pane .bjd-thumb img{width:48px;height:48px;}
+.bj-pane .bjd-title{font-size:14px;}
+.bj-pane .bjd-sub{font-size:11px;line-height:1.4;}
+.bj-pane .bjd-period{font-size:11px;gap:4px;margin-bottom:6px;}
+.bj-pane .bjd-period button{font-size:11px;padding:4px 9px;}
+.bj-pane .bjd-chart{height:240px;margin-bottom:8px;}
+.bj-pane .bjd-sum{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:8px;}   /* [2026-12-11] 날짜를 짧게 해서 다시 5칸 한 줄 */
+.bj-pane{container-type:inline-size;}
+@container (max-width:370px){ .bj-pane .bjd-sum{grid-template-columns:repeat(3,minmax(0,1fr));} }   /* 칸이 아주 좁을 때(작은 화면)만 3칸씩 */
+.bj-pane .bjd-sum > div{padding:4px 5px;}
+.bj-pane .bjd-sum .l{font-size:10px;white-space:normal;line-height:1.25;}
+.bj-pane .bjd-sum .v{font-size:13px;white-space:nowrap;overflow:visible;line-height:1.3;letter-spacing:-.4px;}
+.bj-pane .bjd-rate caption{font-size:10.5px;}
+.bj-pane #bjd-rate{font-size:10.5px;margin-bottom:8px;}
+.bj-pane #bjd-rate th{font-size:10px;padding:3px 2px;}
+.bj-pane #bjd-rate td{padding:3px 2px;}
+.bj-pane #bjd-rate td.sub{font-size:9.5px;line-height:1.3;}
+.bj-pane .bjd-note{font-size:10.5px;margin-bottom:6px;}
+.bj-pane #bjd-table{font-size:10.5px;}
+.bj-pane #bjd-table th{font-size:10px;padding:4px 2px;line-height:1.25;}
+.bj-pane #bjd-table td{padding:6px 3px;}   /* [2026-12-11] 줄 높이 조금 늘림 (사용자 요청) */
+.bj-pane #bjd-rate td{padding-top:5px;padding-bottom:5px;}
+.bj-pane #bjd-rate td.sub{padding-top:3px;padding-bottom:3px;}
+.bj-pane #bjd-table tfoot tr.bj-gtotal td{padding-top:5px;padding-bottom:5px;}
+/* 기간 칸: 날짜 범위는 한 줄로, 예측 줄은 파란 기울임 글자로 이미 구분되므로 「(예측)」 글자는 상세 칸에서 숨김 (마우스를 올리면 「예측」) */
+.bjd-rng{white-space:nowrap;}
+.bj-pane .bjd-tg{display:none;}
+/* [2026-12-11] 기간 열은 좁게, 입고 열은 넓게 (사용자 요청) */
+.bj-pane #bjd-table td:first-child{letter-spacing:-.4px;padding-left:4px;padding-right:2px;}
+.bj-pane #bjd-table .bjd-tg2{font-size:9px;letter-spacing:-.3px;}
+.bj-pane #bjd-table thead th:first-child{width:1%;}
+.bj-pane #bjd-table thead th:nth-child(6){min-width:40px;}
+#bj-tbody tr{scroll-margin-top:80px;scroll-margin-bottom:40px;}   /* 방향키로 옮길 때 고정 머리글·합계 줄 밑에 숨지 않게 */
+#bjd-table tr.bjd-cur td{background:rgba(44,75,184,.08);font-weight:700;}
+/* 예상 품절일 칸만 조금 넓게 · 이름은 한 줄 · 남은 일수는 날짜 옆에 작게 */
+/* [2026-12-11] 요약 5칸: 칸 폭을 글자 길이에 맞춰 나눔 → 이름·값 모두 한 줄 */
+.bj-pane .bjd-sum{display:flex;gap:4px;}
+.bj-pane .bjd-sum > div{flex:1 1 auto;}
+.bj-pane .bjd-sum .l{white-space:nowrap;letter-spacing:-.4px;font-size:9.5px;}
+.bj-pane .bjd-sum > div{padding:4px 4px;}
+.bj-pane .bjd-sum{gap:3px;}
+.bj-pane .bjd-sum .v{font-size:12.5px;}
+@container (max-width:370px){ .bj-pane .bjd-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));} }
+.bj-pane #bjd-table thead th{word-break:normal;}
+.bj-pane #bjd-table tfoot tr.bj-gtotal td{white-space:nowrap;}
 .bjd-note-i{color:var(--color-primary-500);cursor:help;white-space:nowrap;margin-left:4px;}
 .bj-pick-brand{display:flex;align-items:center;justify-content:center;min-height:calc(var(--botH,70vh) - 40px);color:var(--text-tertiary);font-size:15px;font-weight:600;}
 #o-table tr.bj-sel td{background:rgba(44,75,184,.14) !important;}
@@ -435,6 +484,9 @@ body.frame .v-top .card .q{margin-bottom:6px;}
 .mx-tbl{border:1px solid var(--border-default);}
 .mx-tbl th,.mx-tbl td{border:1px solid var(--border-default);}
 .mx-tbl .mx-it{white-space:nowrap;}
+/* [2026-12-11] 왼쪽 칸 20% 로 좁아짐 → 이름 하나가 칸보다 길 때만 그 이름 안에서 줄바꿈 (가로 스크롤 안 생기게) */
+.mx-tbl .mx-it{display:inline-block;max-width:100%;}
+.mx-tbl .mx-it .mx-code{white-space:normal;overflow-wrap:anywhere;}
 /* [2026-12-10] 매트릭스 HTML 말풍선 */
 #mx-tip{position:fixed;z-index:9999;pointer-events:none;opacity:0;transition:opacity .1s;background:#fff;color:#333;border:1px solid var(--border-default);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.12);padding:8px 10px;font-size:11.5px;line-height:1.45;max-width:340px;}
 #mx-tip .mt-h{font-weight:700;margin-bottom:4px;color:#111;}
@@ -583,6 +635,7 @@ tbody tr.need td{background:rgba(212,47,82,.08);}
 /* [2026-11-25] 모델·색상 합계 줄 */
 #bj-table tr.bj-total td{background:rgba(17,17,17,.05);font-weight:700;color:var(--text-primary);border-top:1px solid var(--border-strong);}
 #bj-table tr.bj-total td:first-child{text-align:center;}
+#bj-table tr.bj-total[data-gkey]{cursor:pointer;}   /* [2026-12-11] 누르면 사이즈 합계 상세 */
 /* [2026-12-10] 재고표 총 합계 줄 - 아래에 붙어 있음 */
 #bj-table tfoot tr.bj-gtotal td{position:sticky;bottom:0;z-index:2;background:#EEF1F8;font-weight:800;color:var(--text-primary);border-top:2px solid var(--border-strong);padding:7px 5px;white-space:nowrap;}
 #bj-table tfoot tr.bj-gtotal td:first-child{text-align:center;}
@@ -636,6 +689,11 @@ tbody tr.need td{background:rgba(212,47,82,.08);}
 #bjd-table .bjd-lt{border-collapse:collapse;font-size:11.5px;margin:0 auto;}
 #bjd-table .bjd-lt th,#bjd-table .bjd-lt td{padding:3px 10px;border-bottom:1px solid var(--border-default);background:transparent;text-align:left;}
 #bjd-table .bjd-lt td.n,#bjd-table .bjd-lt th.n{text-align:right;}
+/* [2026-12-11] 날짜 상세표: 칸 폭을 정해 두고 한 줄로 (넘치면 … · 마우스를 올리면 전체) */
+#bjd-table .bjd-lt{width:100%;table-layout:fixed;}
+#bjd-table .bjd-lt col.c-d{width:16%;} #bjd-table .bjd-lt col.c-t{width:24%;} #bjd-table .bjd-lt col.c-n{width:14%;}
+#bjd-table .bjd-lt th,#bjd-table .bjd-lt td{white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;padding:4px 6px !important;border:0;border-bottom:1px solid var(--border-default);word-break:normal;}
+#bjd-table tr.bjd-lines > td{padding:4px 6px !important;}
 #bj-table th.bj-col-code{width:1%;}
 #bj-table td.bj-img img{cursor:zoom-in;}
 #bj-zoom{position:fixed;inset:0;background:rgba(17,17,17,.72);z-index:1100;display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;}
@@ -1112,7 +1170,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <table class="bjd-rate" id="bjd-rate"></table>
           <div class="bjd-note" id="bjd-note"></div>
           <div class="tbl-scroll" style="max-height:300px;"><table id="bjd-table"><thead><tr>
-            <th>기간</th><th class="num">일반판매</th><th class="num">체험단</th><th class="num">판매 합계</th><th class="num">작년 동기</th><th class="num">입고</th><th class="num">안전재고</th><th class="num">주말 판매가능재고</th>
+            <th>기간</th><th class="num">일반판매</th><th class="num">체험단</th><th class="num">판매 합계</th><th class="num">작년 동기</th><th class="num">입고</th><th class="num">안전재고</th><th class="num" title="주말 판매가능재고">주말<br>판매가능<br>재고</th>
           </tr></thead><tbody id="bjd-tbody"></tbody></table></div>
         </div>
       </div>
@@ -2362,6 +2420,7 @@ function bjHqThumbs(){
 }
 function renderBjTable(){
   const card=document.getElementById('bj-card'); if(!card) return;
+  state.bjGrpMap={};   // [2026-12-11] 모델·색상 합계 줄 상세용 (그릴 때마다 새로)
   const picked=new Set(invTableRows());
   const hideStop=!!(document.getElementById('bj-hideStop')||{}).checked;
   // [2026-10-27] 전 브랜드로 확장. 위 브랜드·카테고리 필터와 검색을 그대로 따름
@@ -2418,7 +2477,7 @@ function renderBjTable(){
     const shortName=r=> (r.color||!r.name) ? '' : String(r.name).trim().split(/\s+/).slice(pre).join(' ');
     // [2026-11-25] 같은 모델·색상 합계 줄 (SKU가 2개 이상일 때만). 이미지·모델·색상 칸은 합계 줄까지 합침
     const span = n>1 ? n+1 : n;
-    const T={inQ:0, inNull:true, sold:0, m1:0, stock:0, gro:0, need:0, po:0};
+    const T={inQ:0, inNull:true, sold:0, m1:0, stock:0, gro:0, need:0, po:0, rate:0, total:0, codes:[]};   // rate·total·codes = 합계 줄 상세용 (2026-12-11)
     g.rows.forEach((r,i)=>{
       const pname=shortName(r);
       const fr=bjdForecastRate(r.code, today), rate=fr.rate;   // [2026-10-27] 재고 있던 날 기준. 품절·보류는 rate 0
@@ -2440,6 +2499,7 @@ function renderBjTable(){
       if(review) reviewCnt++;
       const ratio=gSold>0 ? Math.round(r.cumQty/gSold*1000)/10+'%' : '-';
       if(r.inQty!=null){ T.inQ+=r.inQty; T.inNull=false; }
+      T.rate+=stop?0:rate; T.total+=fr.total||0; T.codes.push(r.code);
       T.sold+=r.cumQty||0; T.m1+=r.last30||0; T.stock+=r.stock||0; T.gro+=r.groStock||0; T.need+=needQty>0?needQty:0; T.po+=poQty(r);
       exportRows.push({brand:g.brand, model:g.model, color:g.color, code:r.code, name:r.name, edp:r.edp, size:r.size, inQty:r.inQty, sold:r.cumQty,
         ratio: gSold>0 ? r.cumQty/gSold : null, last30:r.last30||0, stock:r.stock, gro:r.groStock||0, needQty, autoQty, edited, po:poQty(r), days:R.days, need, urgent, review, stop,
@@ -2479,7 +2539,13 @@ function renderBjTable(){
     // [2026-12-10] 총 합계용으로 모델·색상 합계를 더해 둠
     GT.n+=n; GT.g++; if(!T.inNull){ GT.inQ+=T.inQ; GT.inNull=false; } GT.sold+=T.sold; GT.m1+=T.m1; GT.stock+=T.stock; GT.gro+=T.gro; GT.need+=T.need; GT.po+=T.po;
     if(n>1){
-      html+=`<tr class="bj-total"><td>합계</td><td class="num">${n}개</td>`+
+      // [2026-12-11] 합계 줄을 누르거나 방향키로 오면 오른쪽 상세에 사이즈 합계 (사용자 요청)
+      const gkey='GRP:'+[g.brand,g.model,g.color].join('|');
+      const allStop=g.rows.every(x=>x.saleStatus);
+      state.bjGrpMap[gkey]={codes:T.codes.slice(), rate:T.rate, total:T.total, need:T.need, po:T.po,
+        item:{brand:g.brand, model:g.model, color:g.color, img:g.img, name:g.rows[0].name, size:'전체', stock:T.stock, groStock:T.gro,
+              saleStatus: allStop ? g.rows[0].saleStatus : '', isGroup:true, n}};
+      html+=`<tr class="bj-total" data-gkey="${escAttr(gkey)}" title="누르면 오른쪽 상세에 사이즈 합계"><td>합계</td><td class="num">${n}개</td>`+
         `<td class="num">${T.inNull?'-':fmtNum(T.inQ)}</td><td class="num">${fmtNum(T.sold)}</td><td class="num">${gSold>0?'100%':'-'}</td><td class="num">${fmtNum(T.m1)}</td>`+
         `<td class="num">${fmtNum(T.stock)}</td><td class="num">${T.gro?fmtNum(T.gro):'-'}</td><td class="num"></td><td class="num">${T.need>0?fmtNum(T.need):'-'}</td><td class="num">${T.po>0?fmtNum(T.po):'-'}</td><td class="num"></td></tr>`;
     }
@@ -2492,6 +2558,8 @@ function renderBjTable(){
       `<td class="num">${GT.inNull?'-':fmtNum(GT.inQ)}</td><td class="num">${fmtNum(GT.sold)}</td><td class="num"></td><td class="num">${fmtNum(GT.m1)}</td>`+
       `<td class="num">${fmtNum(GT.stock)}</td><td class="num">${GT.gro?fmtNum(GT.gro):'-'}</td><td class="num"></td><td class="num">${GT.need>0?fmtNum(GT.need):'-'}</td><td class="num">${GT.po>0?fmtNum(GT.po):'-'}</td><td class="num"></td></tr>` : ''; }
   bjHqThumbs();
+  if(BJD.code) bjMarkSel(BJD.code);
+  bjAutoPick();
   state.bjExportRows=exportRows; bjUpdatePoResetBtn();   // [2026-12-02] 되돌리기 버튼 개수
   state.bjExportRows=exportRows;
   document.getElementById('bj-rowCount').innerHTML=
@@ -2567,9 +2635,13 @@ const bjdIsSale = o => o.type==='일반판매' || o.type==='체험단';
    - 그로스에서 팔린 수량은 판매처 「로켓그로스판매」 일반판매/체험단 줄로 들어옴 (vol5 그로스_판매넣기) */
 const bjTot = it => (it ? (it.stock||0)+(it.groStock||0) : 0);
 const bjIsMove = o => o.type==='그로스';
+/* [2026-12-11] 재고표 「합계」 줄 상세 — 코드 'GRP:브랜드|모델|색상' = 그 모델·색상의 사이즈 전부 */
+function bjdItem(code){ return (state.invByCode&&state.invByCode[code]) || (state.bjGrpMap&&state.bjGrpMap[code]&&state.bjGrpMap[code].item) || null; }
+function bjdGrp(code){ return (state.bjGrpMap&&state.bjGrpMap[code]) || null; }
+function bjdCodeSet(code){ const g=bjdGrp(code); return new Set(g ? g.codes : [code]); }
 function bjdSafety(code, endT){
-  const from=endT-BJD.SAFETY_DAYS*DAY, byDay={};
-  state.ord.forEach(o=>{ if(o.code===code && o.date && bjdIsSale(o)){ const t=bjdDay(o.date).getTime(); if(t>from && t<=endT) byDay[t]=(byDay[t]||0)+o.qty; } });
+  const from=endT-BJD.SAFETY_DAYS*DAY, byDay={}, cs=bjdCodeSet(code);
+  state.ord.forEach(o=>{ if(cs.has(o.code) && o.date && bjdIsSale(o)){ const t=bjdDay(o.date).getTime(); if(t>from && t<=endT) byDay[t]=(byDay[t]||0)+o.qty; } });
   const n=BJD.SAFETY_DAYS; let sum=0; Object.values(byDay).forEach(v=>sum+=v);
   const mean=sum/n; let sq=0;
   for(let i=0;i<n;i++){ const t=bjdDay(new Date(endT-i*DAY)).getTime(); const v=byDay[t]||0; sq+=(v-mean)*(v-mean); }
@@ -2579,6 +2651,7 @@ function bjdSafety(code, endT){
 function bjdDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function bjdMonday(d){ const x=bjdDay(d); const w=(x.getDay()+6)%7; return new Date(x.getTime()-w*DAY); }
 function bjdMD(d){ return String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function bjdDot(d){ return bjdMD(d).replace('-','.'); }   // [2026-12-11] 기간별 표의 날짜는 12.14 처럼 (사용자 요청)
 // [2026-10-16] 기준일 다음날 0시(이 시각 전까지 집계). 기준일 = 오늘 출고 데이터가 있으면 오늘, 없으면 어제
 function bjdBaseEnd(){ const b=state.baseDay||new Date(bjdDay(new Date()).getTime()-DAY); return bjdDay(b).getTime()+DAY; }
 /* [2026-10-27] 하루판매 = 최근 60일 판매 ÷ 재고가 있던 날 수 (사용자 확정, 10/16 제안안)
@@ -2679,15 +2752,17 @@ function applyUnifiedInv(){
   });
 }
 function openBjDetail(code){
-  const it=state.invByCode[code]; if(!it) return;
+  const it=bjdItem(code); if(!it) return;
+  const G=bjdGrp(code);
   BJD.code=code;
   // [2026-10-27] 상세창이 재고 탭 안에 있어 다른 탭에서는 안 보이므로, 처음 열 때 화면 맨 바깥(body)으로 옮김
   const ov=document.getElementById('bjd-overlay'); if(ov.parentElement!==document.body) document.body.appendChild(ov);
   document.getElementById('bjd-thumb').innerHTML = it.img?`<img src="${escAttr(it.img)}" alt="">`:'';
   // [2026-11-18] 컬러가 비어 있는 상품(뷰엔아미고 등)은 모델명만으로는 색을 모르므로 상품명을 제목으로
   document.getElementById('bjd-title').textContent = (it.color ? `${it.model||''} ${it.color}`.trim() : '') || it.name || it.model;
-  const po=(state.poOpen&&state.poOpen[code])||0;
-  document.getElementById('bjd-sub').textContent = `${code} · 사이즈 ${it.size||'-'} · 본사재고 ${fmtNum(it.stock)} · 그로스재고 ${fmtNum(it.groStock||0)} · 입고예정수량 ${po>0?fmtNum(po):'-'}${it.saleStatus?` · ${it.saleStatus} (발주 판단 제외)`:''}`;
+  const po=G ? G.po : ((state.poOpen&&state.poOpen[code])||0);
+  document.getElementById('bjd-sub').textContent = G ? `사이즈 ${G.codes.length}개 합계 · 본사재고 ${fmtNum(it.stock)} · 그로스재고 ${fmtNum(it.groStock||0)} · 입고예정수량 ${po>0?fmtNum(po):'-'}`
+    : `${code} · 사이즈 ${it.size||'-'} · 본사재고 ${fmtNum(it.stock)} · 그로스재고 ${fmtNum(it.groStock||0)} · 입고예정수량 ${po>0?fmtNum(po):'-'}${it.saleStatus?` · ${it.saleStatus} (발주 판단 제외)`:''}`;
   // [2026-12-09] 분할 보기면 재고표 옆/아래 칸에, 아니면(또는 다른 탭에서 열면) 지금처럼 창으로
   if(bjInPane()){ bjBoxTo('pane'); bjCurPane().classList.remove('empty'); }
   else { bjBoxTo('pop'); document.getElementById('bjd-overlay').style.display='flex'; }
@@ -2711,13 +2786,16 @@ function bjBoxTo(where){
 function bjMarkSel(code){
   document.querySelectorAll('#bj-tbody tr.bj-sel, #o-tbody tr.bj-sel').forEach(tr=>tr.classList.remove('bj-sel'));
   if(code==null) return;
+  if(bjdGrp(code)){ document.querySelectorAll('#bj-tbody tr.bj-total').forEach(tr=>{ if(tr.dataset.gkey===code) tr.classList.add('bj-sel'); }); return; }
   document.querySelectorAll('#bj-tbody a.bj-code, #o-tbody a.bj-code').forEach(a=>{ if(a.dataset.code===code){ const tr=a.closest('tr'); if(tr) tr.classList.add('bj-sel'); } });
 }
 /* [2026-12-10] 상세 칸이 좁다는 의견 → 비율 다시 맞춤: 왼쪽 그래프 24% · 오른쪽 상세 30% · 가운데 나머지.
    좌우 상세 칸 폭은 새 이름(bjPaneW2)에 기억 — 예전에 저장된 560px 등은 쓰지 않고 새 비율로 시작 */
-function bjPaneKey(m){ return m==='h' ? 'bjPaneW2' : 'bjSplitSize_'+m; }
-function bjPaneDef(){ return Math.max(440, Math.round(window.innerWidth*0.30)); }
-function bjPaneW(){ let w=null; try{ w=Number(localStorage.getItem('bjPaneW2'))||null; }catch(e){} return w||bjPaneDef(); }
+function bjPaneKey(m){ return m==='h' ? 'bjPaneW3' : 'bjSplitSize_'+m; }
+/* [2026-12-11] 전체 비율 2:6:2 (사용자 요청) → 상세 칸 처음 폭 = 화면의 20% (최소 320px). 기억 키 bjPaneW3 (예전 30% 값은 안 씀) */
+// [2026-12-11] 그래프 범례가 한 줄에 들어가게 22% 로 살짝 넓힘 (사용자가 끌어서 확인한 폭 ≈ 430px / 2000px)
+function bjPaneDef(){ return Math.max(340, Math.round(window.innerWidth*0.235)); }
+function bjPaneW(){ let w=null; try{ w=Number(localStorage.getItem('bjPaneW3'))||null; }catch(e){} return w||bjPaneDef(); }
 function bjSplitApply(){
   const sp=document.getElementById('bj-split'), pane=document.getElementById('bj-pane');
   sp.classList.remove('h','v'); if(BJS.mode!=='pop') sp.classList.add(BJS.mode);
@@ -2752,7 +2830,7 @@ document.getElementById('bj-splitSeg').addEventListener('click',e=>{
     document.getElementById('o-pane').style.width=Math.round(Math.max(340,Math.min(r.width-320,r.right-e.clientX)))+'px'; });
   document.addEventListener('mouseup',()=>{ if(!on) return; on=false; sv.classList.remove('drag'); document.body.style.userSelect='';
     const w=parseInt(document.getElementById('o-pane').style.width,10);
-    try{ localStorage.setItem('bjPaneW2', w); }catch(e){}
+    try{ localStorage.setItem('bjPaneW3', w); }catch(e){}
     if(BJS.mode==='h') document.getElementById('bj-pane').style.width=w+'px';
     if(BJD.code && bjOrdOn()) renderBjDetail(); });
 })();
@@ -2809,10 +2887,11 @@ bjSplitApply();
     body.append(top,bar,bot); view.appendChild(body);
     // [2026-12-09] 폭·접기는 모든 탭이 같은 값 (탭을 바꿔도 분할 크기가 같게)
     // [2026-12-10] 왼쪽 그래프 칸 처음 폭 31% → 24%, 최소 420px (상세 칸을 넓히려고 · 420px 아래면 브랜드별 비교 표에 가로 스크롤). 예전에 저장된 폭(frameW)은 쓰지 않음
-    const key='frameW2', offKey='frameOff';
+    // [2026-12-11] 전체 비율 2:6:2 (사용자 요청) → 왼쪽 칸 처음 폭 20% (최소 300px), 기억 키 frameW3 (예전 24% 값은 안 씀)
+    const key='frameW3', offKey='frameOff';
     const fit=()=>{ const H=body.clientHeight, W=body.clientWidth; if(!H||!W) return;
       body.classList.toggle('top-off', ls(offKey)==='1');
-      let t=Number(ls(key))||Math.round(Math.max(420,W*.24)); t=Math.max(320,Math.min(W-480,t));
+      let t=Number(ls(key))||Math.round(Math.max(300,W*.20)); t=Math.max(280,Math.min(W-480,t));
       body.style.setProperty('--topW',t+'px');
       body.style.setProperty('--botH',H+'px'); };
     const setOff=off=>{ body.classList.toggle('top-off',off); ls(offKey,off?'1':'0'); fit(); };
@@ -2827,12 +2906,13 @@ bjSplitApply();
   });
 })();
 function renderBjDetail(){
-  const code=BJD.code, it=state.invByCode[code]; if(!it) return;
+  const code=BJD.code, it=bjdItem(code); if(!it) return;
+  const G=bjdGrp(code), cs=bjdCodeSet(code);   // [2026-12-11] 합계 줄이면 사이즈 전부를 더함
   document.querySelectorAll('#bjd-period button').forEach(b=>b.classList.toggle('on', Number(b.dataset.w)===BJD.weeks));
   const today=bjdDay(new Date()), thisMon=bjdMonday(today);
   const N=BJD.weeks, F=BJD.FC_WEEKS;
-  const ords=state.ord.filter(o=>o.code===code && o.date);
-  const ins=(state.inLog||[]).filter(x=>x.code===code);
+  const ords=state.ord.filter(o=>cs.has(o.code) && o.date);
+  const ins=(state.inLog||[]).filter(x=>cs.has(x.code));
   const firstOrd=state.ord.reduce((m,o)=>o.date&&(!m||o.date<m)?o.date:m,null);
   const sumRange=(arr,a,b,pred)=>arr.reduce((s,x)=>{const t=x.date.getTime(); return (t>=a&&t<b&&(!pred||pred(x)))?s+x.qty:s;},0);
   const weeks=[];
@@ -2851,7 +2931,9 @@ function renderBjDetail(){
       stock: stockEnd});   // 판매가능재고는 실제 재고 흐름이라 샘플·유투버 등 모든 출고를 반영
   }
   const hasLog=!!state.hasInLog;
-  const fr=bjdForecastRate(code, today);
+  // 합계 줄의 하루판매 = 사이즈별 하루판매의 합 (재고표 합계의 발주필요수량과 같은 기준)
+  const fr=G ? {rate:Math.round(G.rate*10)/10, rawRate:G.rate, total:G.total, stockDays:null, outDays:0, allOut:false, hold:false}
+             : bjdForecastRate(code, today);
   const fc=[]; let st=bjTot(it);
   for(let k=1;k<=F;k++){ const s=new Date(thisMon.getTime()+k*7*DAY); st=Math.max(0, st-fr.rate*7); fc.push({s, label:bjdMD(s), sales:fr.rate*7, stock:st}); }
   const labels=[...weeks.map(w=>w.label), ...fc.map(f=>f.label)];
@@ -2872,7 +2954,8 @@ function renderBjDetail(){
       {type:'line',label:'예측 판매량',data:salesFc,borderColor:'#2E7BD6',borderDash:[6,5],pointRadius:0,tension:0,yAxisID:'y',order:2},
     ]},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{position:'top',align:'end',labels:{boxWidth:11,boxHeight:11,padding:10}},
+      // [2026-12-11] 상세 칸(좁음)에서는 범례를 작게 → 한 줄에 들어가게
+      plugins:{legend:{position:'top',align:'end',labels: !bjInPane() ? {boxWidth:11,boxHeight:11,padding:10} : {boxWidth:8,boxHeight:8,padding:4,font:{size:9.5}}},
         tooltip:{...tip,callbacks:{label:c=>c.parsed.y==null?null:` ${c.dataset.label}: ${fmtNum(Math.round(c.parsed.y*10)/10)}개`}}},
       scales:{x:{grid:{display:false}},
         y:{position:'left',beginAtZero:true,grid:{color:GRID},title:{display:true,text:'주간 판매량'}},
@@ -2886,7 +2969,8 @@ function renderBjDetail(){
     `<div><div class="l">지난 ${N}주 판매</div><div class="v">${fmtNum(pastSum)}개</div></div>`+
     `<div class="fc"><div class="l">예측 하루 판매량</div><div class="v">${fr.rate>0?(Math.round(fr.rate*10)/10):'0'}개</div></div>`+
     `<div class="fc"><div class="l">다음 ${F}주 예측 판매</div><div class="v">${fmtNum(Math.round(fr.rate*7*F))}개</div></div>`+
-    `<div class="fc"><div class="l">예상 품절일</div><div class="v">${outDate?fmtD(outDate)+` (${fmtNum(outDays)}일)`:'판매 없음'}</div></div>`+
+    // [2026-12-11] 날짜는 2027.04.20 · 남은 일수는 표시 안 함(마우스를 올리면) → 요약 5칸 한 줄 (사용자 요청)
+    `<div class="fc"><div class="l">예상 품절일</div><div class="v" title="${outDate?`${fmtNum(outDays)}일 뒤`:''}">${outDate?`${outDate.getFullYear()}.${bjdDot(outDate)}`:'판매 없음'}</div></div>`+
     `<div><div class="l">안전재고 (현재)</div><div class="v">${fmtNum(curSafety)}개</div></div>`;
   const notes=[`판매량 = 일반판매 + 체험단 (샘플·유투버 등 기타출고 제외).`,
     `입고예정은 예측에 넣지 않았습니다.`,
@@ -2902,32 +2986,40 @@ function renderBjDetail(){
   const rateRes = fr.allOut ? `계산 불가 (${BJD.RATE_DAYS}일 내내 품절)`
     : fr.hold ? `판단 보류 (참고 ${r1(fr.rawRate)}개)` : `${r1(fr.rate)}개`;
   // [2026-11-25] 현재고·보유일수(개월)·발주필요수량도 같은 표에 (재고표와 같은 규칙: 바오지 bjRule, 그 밖은 기존 기준)
-  const po=(state.poOpen&&state.poOpen[code])||0, gro=it.groStock||0, have=bjTot(it)+po, stop=it.saleStatus;
+  const po=G ? G.po : ((state.poOpen&&state.poOpen[code])||0), gro=it.groStock||0, have=bjTot(it)+po, stop=it.saleStatus;
   const isBj=String(it.brand||'').trim()==='바오지', S=bjSettings();
-  const R=isBj ? bjRule(fr.rate, have, stop, S)
+  // 합계 줄: 발주필요수량 = 재고표 합계 줄과 같은 값 (사이즈별 발주필요수량의 합)
+  const R=G ? {days: fr.rate>0 ? have/fr.rate : Infinity, need:G.need>0, qty:G.need}
+    : isBj ? bjRule(fr.rate, have, stop, S)
     : {days: fr.rate>0 ? have/fr.rate : Infinity, need:!!it.needOrder, qty:it.shortage||0};
   const daysTd = stop ? '-' : !(fr.rate>0) ? '-' : `${(R.days/30).toFixed(1)}개월`;
   const qtyTd = stop ? `${stop} · 발주 안 함` : R.need ? `${fmtNum(R.qty)}개` : '-';
-  const qtySub = stop ? '' : !(fr.rate>0) ? '하루판매 0 → 판단 안 함'
-    : isBj ? (R.need ? `${r1(fr.rate)} × ${S.target}일 − ${fmtNum(have)}` : `보유가 목표 ${S.months}개월 이상 → 발주 안 함`)
-    : (R.need ? '28일치 − 보유' : '발주 안 함');
+  // [2026-12-11] 밑줄 설명은 계산식만 짧게 — 발주 안 하는 경우의 설명은 뺌 (사용자 요청)
+  const qtySub = G ? (R.need ? '사이즈별 합' : '') : stop ? '' : !(fr.rate>0) ? ''
+    : isBj ? (R.need ? `${r1(fr.rate)}×${S.target}−${fmtNum(have)}` : '')
+    : (R.need ? '28일치−보유' : '');
   document.getElementById('bjd-rate').innerHTML =
     `<caption>하루 판매량·발주 계산 (${bjdMD(new Date(bjdBaseEnd()-BJD.RATE_DAYS*DAY))} ~ ${bjdMD(new Date(bjdBaseEnd()-DAY))}, 최근 ${BJD.RATE_DAYS}일)</caption>`+
-    `<tr><th>재고 있던 날</th><th>판매수량</th><th>일평균</th><th>본사 + 그로스${po?' + 입고예정':''}</th><th>보유개월</th><th>발주필요수량</th></tr>`+
-    `<tr><td>${fmtNum(fr.stockDays)}일</td><td>${fmtNum(fr.total)}개</td><td class="res">${rateRes}</td>`+
+    `<tr><th title="재고가 있던 날 (품절일 제외)">재고일수</th><th>판매수량</th><th>일평균</th><th>본사 + 그로스${po?' + 입고예정':''}</th><th>보유개월</th><th>발주필요수량</th></tr>`+
+    `<tr><td>${G?'-':fmtNum(fr.stockDays)+'일'}</td><td>${fmtNum(fr.total)}개</td><td class="res">${rateRes}</td>`+
       `<td>${fmtNum(it.stock)} + ${fmtNum(gro)}${po?` + ${fmtNum(po)}`:''} = ${fmtNum(have)}개</td><td>${daysTd}</td><td class="res">${qtyTd}</td></tr>`+
     // [2026-12-10] 밑줄 설명은 짧게 (소수점 반올림 등은 마우스를 올리면)
-    `<tr><td class="sub">${fr.outDays>0?`품절 ${fmtNum(fr.outDays)}일 제외`:'품절일 없음'}</td><td class="sub">일반 + 체험단</td><td class="sub" title="소수점 첫째 자리 반올림">판매 ÷ 재고 있던 날${fr.hold?` · ${BJD_MIN_STOCK_DAYS}일 미만 보류`:''}</td>`+
-      `<td class="sub">${po?'본사 + 그로스 + 입고예정':'본사 + 그로스'}</td><td class="sub">보유 ÷ 일평균 ÷ 30</td><td class="sub">${qtySub}</td></tr>`;
+    // [2026-12-11] 설명 줄은 낱말·짧은 식만 (사용자 요청: 설명이 길어 표가 넘침). 본사+그로스는 머리글과 같아 뺌
+    `<tr><td class="sub">${G?'사이즈별':fr.outDays>0?`품절 ${fmtNum(fr.outDays)}일 뺌`:'품절 없음'}</td><td class="sub">일반+체험단</td>`+
+      (G ? `<td class="sub" title="사이즈마다 판매÷재고일수로 낸 하루판매를 더함 (단종·공급불가 사이즈 제외)">사이즈별 합</td>`
+         : `<td class="sub" title="판매수량 ÷ 재고일수 · 소수점 첫째 자리 반올림${fr.hold?` · 재고일수 ${BJD_MIN_STOCK_DAYS}일 미만이면 판단 보류`:''}">판매÷재고일수</td>`)+
+      `<td class="sub"></td><td class="sub">보유÷일평균÷30</td><td class="sub">${qtySub}</td></tr>`;
   document.getElementById('bjd-tbody').innerHTML =
-    fc.slice().reverse().map(f=>`<tr class="fc"><td>${bjdMD(f.s)} ~ ${bjdMD(new Date(f.s.getTime()+6*DAY))} (예측)</td><td class="num">-</td><td class="num">-</td><td class="num">${Math.round(f.sales*10)/10}</td><td class="num">-</td><td class="num">-</td><td class="num">${fmtNum(curSafety)}</td><td class="num">${Math.round(f.stock)}</td></tr>`).join('')+
+    // [2026-12-11] 표의 예측 줄은 다음 1주만 (사용자 요청 · 그래프·요약의 예측 기간은 그대로)
+    fc.slice(0,1).map(f=>`<tr class="fc"><td><span class="bjd-rng">${bjdDot(f.s)}~${bjdDot(new Date(f.s.getTime()+6*DAY))}<small class="bjd-tg2">(예측)</small></span></td><td class="num">-</td><td class="num">-</td><td class="num">${Math.round(f.sales*10)/10}</td><td class="num">-</td><td class="num">-</td><td class="num">${fmtNum(curSafety)}</td><td class="num">${Math.round(f.stock)}</td></tr>`).join('')+
     weeks.slice().reverse().map(w=>{ const wi=weeks.indexOf(w); const sl=(v,t,show)=>v?`<a class="bjd-sl" href="#" data-w="${wi}" data-t="${t}">${fmtNum(v)}</a>`:(show?'0':'-');
-      return `<tr><td>${bjdMD(w.s)} ~ ${bjdMD(new Date(w.e.getTime()-DAY))}${w.label==='이번주'?' (이번주)':''}</td><td class="num">${sl(w.normal,'일반판매',1)}</td><td class="num">${sl(w.other,'체험단',0)}</td><td class="num">${sl(w.normal+w.other,'all',1)}</td><td class="num">${w.ly==null?'-':fmtNum(w.ly)}</td><td class="num">${w.inQty?fmtNum(w.inQty):'-'}</td><td class="num">${fmtNum(w.safety)}</td><td class="num">${(hasLog||w.label==='이번주')?fmtNum(Math.round(w.stock)):'-'}</td></tr>`; }).join('');
+      // [2026-12-11] 이번주는 글자 대신 굵은 글씨 + 배경색으로 표시 (사용자 요청)
+      return `<tr${w.label==='이번주'?' class="bjd-cur" title="이번주"':''}><td><span class="bjd-rng">${bjdDot(w.s)}~${bjdDot(new Date(w.e.getTime()-DAY))}</span></td><td class="num">${sl(w.normal,'일반판매',1)}</td><td class="num">${sl(w.other,'체험단',0)}</td><td class="num">${sl(w.normal+w.other,'all',1)}</td><td class="num">${w.ly==null?'-':fmtNum(w.ly)}</td><td class="num">${w.inQty?fmtNum(w.inQty):'-'}</td><td class="num">${fmtNum(w.safety)}</td><td class="num">${(hasLog||w.label==='이번주')?fmtNum(Math.round(w.stock)):'-'}</td></tr>`; }).join('');
   /* [2026-12-10] 기간별 표 합계 줄 — 재고표·주문 분석과 같은 모양, 아래에 붙어 있음. 지난 주만 더함(예측 줄 제외), 재고 칸은 합계가 의미 없어 - */
   { const tb=document.getElementById('bjd-table'); let tf=tb.querySelector('tfoot#bjd-tfoot');
     if(!tf){ tf=document.createElement('tfoot'); tf.id='bjd-tfoot'; tb.appendChild(tf); }
     const S2=f=>weeks.reduce((a,w)=>a+(f(w)||0),0), lyAll=weeks.every(w=>w.ly==null);
-    tf.innerHTML = weeks.length ? `<tr class="bj-gtotal"><td>합계 (지난 ${weeks.length}주)</td><td class="num">${fmtNum(S2(w=>w.normal))}</td><td class="num">${fmtNum(S2(w=>w.other))}</td>`+
+    tf.innerHTML = weeks.length ? `<tr class="bj-gtotal"><td title="지난 ${weeks.length}주 합계">합계 ${weeks.length}주</td><td class="num">${fmtNum(S2(w=>w.normal))}</td><td class="num">${fmtNum(S2(w=>w.other))}</td>`+
       `<td class="num">${fmtNum(S2(w=>w.normal+w.other))}</td><td class="num">${lyAll?'-':fmtNum(S2(w=>w.ly))}</td><td class="num">${fmtNum(S2(w=>w.inQty))}</td><td class="num">-</td><td class="num">-</td></tr>` : ''; }
   BJD.weekRows=weeks;
 }
@@ -2940,12 +3032,14 @@ document.getElementById('bjd-tbody').addEventListener('click',e=>{
   if(open && nx.dataset.key===key) return;
   const w=(BJD.weekRows||[])[Number(a.dataset.w)]; if(!w) return;
   const t=a.dataset.t;
-  const lines=state.ord.filter(o=>o.code===BJD.code && o.date && o.date>=w.s && o.date<w.e && (t==='all'?bjdIsSale(o):o.type===t))
+  const csL=bjdCodeSet(BJD.code);
+  const lines=state.ord.filter(o=>csL.has(o.code) && o.date && o.date>=w.s && o.date<w.e && (t==='all'?bjdIsSale(o):o.type===t))
     .sort((x,y)=>x.date-y.date);
   const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const sub=document.createElement('tr'); sub.className='bjd-lines'; sub.dataset.key=key;
-  sub.innerHTML=`<td colspan="8"><table class="bjd-lt"><thead><tr><th>날짜</th><th>판매처</th><th>출고유형</th><th class="n">수량</th></tr></thead><tbody>`+
-    lines.map(o=>`<tr><td>${o.dateStr}</td><td>${esc(o.channel)||'-'}</td><td>${esc(o.type)}</td><td class="n">${fmtNum(o.qty)}</td></tr>`).join('')+
+  // [2026-12-11] 날짜는 11.16 처럼 짧게(위 기간 표와 같게) · 열 폭 고정 (사용자 요청)
+  sub.innerHTML=`<td colspan="8"><table class="bjd-lt"><colgroup><col class="c-d"><col><col class="c-t"><col class="c-n"></colgroup><thead><tr><th>날짜</th><th>판매처</th><th>출고유형</th><th class="n">수량</th></tr></thead><tbody>`+
+    lines.map(o=>`<tr><td title="${esc(o.dateStr)}">${bjdDot(o.date)}</td><td title="${esc(o.channel)}">${esc(o.channel)||'-'}</td><td>${esc(o.type)}</td><td class="n">${fmtNum(o.qty)}</td></tr>`).join('')+
     `</tbody></table></td>`;
   tr.after(sub);
 });
@@ -3019,6 +3113,39 @@ function codeLink(code){
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('a.bj-code'); if(!a) return; e.preventDefault(); e.stopPropagation(); openBjDetail(a.dataset.code); }, true);
+/* [2026-12-11] 재고표에서 상품을 연 상태로 ↓/↑ → 바로 아래·위 상품코드의 상세로 넘어감 (사용자 요청).
+   입력칸·선택칸에 글자를 쓰는 중이거나 재고 탭이 아니면 원래대로 */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return;
+  if(e.ctrlKey||e.altKey||e.metaKey||e.shiftKey) return;
+  if(e.target.closest && e.target.closest('input,select,textarea,[contenteditable="true"]')) return;
+  if(!BJD.code || !document.getElementById('view-inv').classList.contains('on')) return;
+  // [2026-12-11] 합계 줄(모델·색상 사이즈 합계)에도 멈춤
+  const links=[...document.querySelectorAll('#bj-tbody a.bj-code, #bj-tbody tr.bj-total')]; if(!links.length) return;
+  const keyOf=el=>el.dataset.code||el.dataset.gkey;
+  const i=links.findIndex(a=>keyOf(a)===BJD.code); if(i<0) return;
+  const j=i+(e.key==='ArrowDown'?1:-1); if(j<0||j>=links.length){ e.preventDefault(); return; }
+  e.preventDefault();
+  const a=links[j]; openBjDetail(keyOf(a));
+  const tr=a.closest('tr'); if(tr) tr.scrollIntoView({block:'nearest'});
+});
+// 합계 줄을 누르면 사이즈 합계 상세
+document.getElementById('bj-tbody').addEventListener('click',e=>{
+  const tr=e.target.closest('tr.bj-total'); if(!tr || !tr.dataset.gkey) return;
+  openBjDetail(tr.dataset.gkey);
+});
+/* [2026-12-11] 조회(F3·Enter)·브랜드 바꾸기 뒤 표가 새로 그려지면, 분할 보기일 때 첫 상품을 자동으로 열고
+   입력칸에서 빠져나와 바로 방향키를 쓸 수 있게 함 (사용자 요청). 60초 자동 갱신 때는 하지 않음 */
+function bjAutoPick(){
+  if(!state._bjPick) return; state._bjPick=false;
+  if(BJS.mode==='pop' || !document.getElementById('view-inv').classList.contains('on')) return;
+  const a=document.querySelector('#bj-tbody a.bj-code'); if(!a) return;
+  openBjDetail(a.dataset.code);
+  const sc=a.closest('.tbl-scroll'); if(sc) sc.scrollTop=0;
+  const ae=document.activeElement; if(ae && ae.blur && ae.matches && ae.matches('input,select')) ae.blur();
+}
+['i-runBtn','i-resetBtn'].forEach(id=>{ const b=document.getElementById(id); if(b) b.addEventListener('click',()=>{ state._bjPick=true; }, true); });
+['i-brand','g-brand'].forEach(id=>{ const s=document.getElementById(id); if(s) s.addEventListener('change',()=>{ state._bjPick=true; }, true); });
 document.getElementById('bj-zoom').addEventListener('click',()=>{ document.getElementById('bj-zoom').style.display='none'; });
 
 /* [2026-10-15] 바오지 재고표 엑셀 내려받기 - 화면과 같은 필터·순서. 입고예정은 차수별 내역을 한 칸에 적음 */
@@ -3167,6 +3294,7 @@ function invClearPend(){
   document.getElementById('i-edpBox').value=state.invEdpSearch||'';
 }
 function runInv(){
+  state._bjPick=true;   // [2026-12-11] 조회 뒤 첫 상품 자동 선택 (bjAutoPick)
   state.invSearch=document.getElementById('i-searchBox').value;
   state.invEdpSearch=document.getElementById('i-edpBox').value;
   state.openMsel=null;
