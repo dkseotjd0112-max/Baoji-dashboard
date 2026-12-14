@@ -2232,7 +2232,14 @@ function renderInvMatrix(){
   const tickY=v=> v===AY.zero ? '0' : (DEC.includes(v) ? fmtNum(v) : '');
   const ticksOf=(A,vals)=>{ const zs=vals.some(v=>!(v>0)) ? [A.zero] : []; const near=v=>v>A.zero*Math.pow(10,0.12);
     return zs.concat(DEC.filter(v=>v>=A.min&&v<=A.max&&(!zs.length||near(v)))).map(v=>({value:v})); };
-  mk('i-ch-mx',{type:'scatter',data:{datasets:ds},plugins:[fills],
+  // [2026-12-14] 재고표에서 고른 품목(모델 또는 모델·색상)의 점에 검은 테두리 — 다른 점에 가리지 않게 맨 위에 그림 (사용자 요청)
+  const selRing={id:'mxSel', afterDatasetsDraw(ch){ const k=state._mxSelK; if(!k) return; const {ctx}=ch; ctx.save();
+    ch.data.datasets.forEach((d,di)=>{ const meta=ch.getDatasetMeta(di); if(meta.hidden) return;
+      d.data.forEach((p,i)=>{ const g=p.it.g; if(mxKey(g.brand,g.model,g.color)!==k) return; const el=meta.data[i]; if(!el) return;
+        ctx.beginPath(); ctx.arc(el.x, el.y, 8.5, 0, Math.PI*2); ctx.lineWidth=4; ctx.strokeStyle='#fff'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(el.x, el.y, 8.5, 0, Math.PI*2); ctx.lineWidth=2.2; ctx.strokeStyle='#111'; ctx.stroke(); }); });
+    ctx.restore(); }};
+  mk('i-ch-mx',{type:'scatter',data:{datasets:ds},plugins:[fills, selRing],
     options:{responsive:true,maintainAspectRatio:false,
       onClick:(e,el)=>{ if(el.length){ const p=el[0]; mxSearch(ds[p.datasetIndex].data[p.index].it); } },
       onHover:(e,el)=>{ e.native && (e.native.target.style.cursor = el.length ? 'pointer' : 'default'); },
@@ -2770,7 +2777,31 @@ function openBjDetail(code){
   else { bjBoxTo('pop'); document.getElementById('bjd-overlay').style.display='flex'; }
   bjMarkSel(code);
   renderBjDetail();
+  bjHistPush(code);
 }
+/* [2026-12-14] 브라우저(마우스) 뒤로가기 = 바로 전에 고른 품목 (사용자 요청, 1번 방식: 품목 선택만 · 방향키 이동도 한 칸씩 남김).
+   품목을 열 때마다 방문 기록에 하나씩 쌓고(주소 끝 #상품코드), 뒤로·앞으로 가면 그 품목을 다시 엶. 탭·조회 조건은 남기지 않음 */
+let BJ_HIST_NAV=false;
+function bjHistPush(code){
+  if(BJ_HIST_NAV) return;
+  const cur=history.state && history.state.bjSel; if(cur===code) return;
+  try{ history.pushState({bjSel:code}, '', location.pathname+location.search+'#'+encodeURIComponent(code)); }catch(e){}
+}
+window.addEventListener('popstate',e=>{
+  const code=e.state && e.state.bjSel;
+  BJ_HIST_NAV=true;
+  try{
+    if(code && bjdItem(code)){
+      openBjDetail(code); state._oRow=null;
+      const ord=bjOrdOn(), tb=document.getElementById(ord?'o-tbody':'bj-tbody');
+      const el=bjdGrp(code) ? [...tb.querySelectorAll('tr.bj-total')].find(tr=>tr.dataset.gkey===code)
+                            : [...tb.querySelectorAll('a.bj-code')].find(a=>a.dataset.code===code);
+      const tr=el && el.closest('tr'); if(tr){ if(ord) oMarkRow(tr); tr.scrollIntoView({block:'nearest'}); }
+    } else if(BJD.code) closeBjDetail();
+  } finally { BJ_HIST_NAV=false; }
+});
+// 새로고침하면 상세가 닫힌 채로 시작하므로 주소 끝 #상품코드는 지움 (앞쪽 기록은 그대로 → 뒤로가기로 전 품목 열림)
+try{ if(history.state && history.state.bjSel) history.replaceState(null, '', location.pathname+location.search); }catch(e){}
 function closeBjDetail(){ document.getElementById('bjd-overlay').style.display='none'; document.querySelectorAll('#bj-pane,#o-pane').forEach(p=>p.classList.add('empty')); destroy('bjd-chart'); BJD.code=null; bjMarkSel(null); }
 /* [2026-12-09] 재고표 화면 분할 (스몰 split-h / split-v 와 같은 방식) */
 const BJS={mode:(()=>{ try{ return localStorage.getItem('bjSplit')||'pop'; }catch(e){ return 'pop'; } })()};
@@ -2785,7 +2816,14 @@ function bjBoxTo(where){
   if(where==='pane'){ if(box.parentElement!==pane) pane.appendChild(box); ov.style.display='none'; }
   else if(box.parentElement!==ov) ov.appendChild(box);
 }
+function mxMarkSel(code){
+  const it=code!=null ? bjdItem(code) : null;
+  const k=it ? mxKey(it.brand, it.model||it.code, String(it.color||'').trim()) : null;
+  if(k===state._mxSelK) return;
+  state._mxSelK=k; const ch=state.charts && state.charts['i-ch-mx']; if(ch) ch.draw();
+}
 function bjMarkSel(code){
+  mxMarkSel(code);
   document.querySelectorAll('#bj-tbody tr.bj-sel, #o-tbody tr.bj-sel').forEach(tr=>tr.classList.remove('bj-sel'));
   if(code==null) return;
   if(bjdGrp(code)){ document.querySelectorAll('#bj-tbody tr.bj-total').forEach(tr=>{ if(tr.dataset.gkey===code) tr.classList.add('bj-sel'); }); return; }
@@ -3061,6 +3099,20 @@ document.getElementById('bj-tbody').addEventListener('change',e=>{
 });
 document.getElementById('bj-tbody').addEventListener('keydown',e=>{
   if(e.key==='Enter' && e.target.closest('input.bj-po-in')){ e.preventDefault(); e.target.blur(); }
+  /* [2026-12-14] 발주필요수량 칸에서 ↑/↓ → 고친 값 저장하고 위·아래 품목의 발주필요수량 칸으로 바로 이동 (사용자 요청)
+     옮겨 간 품목의 상세도 오른쪽에 열림 · 칸의 숫자는 전체 선택돼 있어 바로 새 숫자를 치면 됨. 합계 줄은 건너뜀 */
+  if((e.key==='ArrowDown'||e.key==='ArrowUp') && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey){
+    const inp=e.target.closest('input.bj-po-in'); if(!inp) return;
+    e.preventDefault();
+    const all=[...document.querySelectorAll('#bj-tbody input.bj-po-in')], i=all.indexOf(inp), j=i+(e.key==='ArrowDown'?1:-1);
+    if(j<0||j>=all.length) return;
+    const code=all[j].dataset.code;
+    inp.blur();                                   // 값이 바뀌었으면 여기서 저장 + 표 다시 그림
+    const nx=[...document.querySelectorAll('#bj-tbody input.bj-po-in')].find(x=>x.dataset.code===code); if(!nx) return;
+    if(BJS.mode!=='pop') openBjDetail(code);       // 좌우·위아래 분할일 때만 (창 모드면 팝업이 뜨므로 안 염)
+    nx.focus({preventScroll:true}); nx.select();
+    const tr=nx.closest('tr'); if(tr) tr.scrollIntoView({block:'nearest'});
+  }
 });
 // 버튼 표시: 지금 화면에 고친 품목이 있을 때만 「고친 수량 되돌리기 (N)」
 function bjUpdatePoResetBtn(){
