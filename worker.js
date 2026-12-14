@@ -194,10 +194,43 @@ export default {
       return handlePromoMemoPost(request, env, session);
     }
 
+    // [2026-12-14 추가] 재고표 엑셀에 상품 사진 넣기용 이미지 프록시. 사진 서버(cafe24 등)가
+    // 다른 사이트에서 사진 내용을 읽는 것(CORS)을 막고 있어서, 이 Worker가 대신 가져와 같은 출처로 돌려줌.
+    // 정해진 사진 서버 주소만 허용(아무 주소나 가져오는 통로가 되지 않게).
+    if (url.pathname === '/api/img' && request.method === 'GET') {
+      return handleImgProxy(url);
+    }
+
     // 그 외 나머지(index.html 등)는 정적 자산 그대로 서빙
     return env.ASSETS.fetch(request);
   },
 };
+
+const IMG_PROXY_HOSTS = ['ecimg.cafe24img.com', 'idoogenkorea.cafe24.com', 'image.coupangcdn.com'];
+async function handleImgProxy(url) {
+  let target;
+  try {
+    target = new URL(url.searchParams.get('u') || '');
+  } catch (e) {
+    return new Response('bad url', { status: 400 });
+  }
+  if (!/^https?:$/.test(target.protocol) || !IMG_PROXY_HOSTS.includes(target.hostname)) {
+    return new Response('host not allowed', { status: 400 });
+  }
+  try {
+    const res = await fetch(target.toString(), { cf: { cacheEverything: true, cacheTtl: 86400 } });
+    const ct = res.headers.get('Content-Type') || '';
+    if (!res.ok || !ct.startsWith('image/')) {
+      return new Response('image fetch failed', { status: 502 });
+    }
+    return new Response(res.body, {
+      status: 200,
+      headers: { 'Content-Type': ct, 'Cache-Control': 'private, max-age=86400' },
+    });
+  } catch (e) {
+    return new Response('image fetch error', { status: 502 });
+  }
+}
 
 async function handleLogin(request, env) {
   let body;

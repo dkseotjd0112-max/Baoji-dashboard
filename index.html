@@ -2132,6 +2132,11 @@ function mxTooltip(ctx){
   y=Math.max(8, Math.min(y, innerHeight-ht-8));
   el.style.left=Math.max(8,x)+'px'; el.style.top=y+'px';
 }
+/* [2026-12-14] 말풍선이 남아 있던 문제: 그래프를 새로 그리거나(점 누르기), 스크롤하거나, 마우스가 그래프 밖으로 나가면 숨김 */
+function mxTipHide(){ const el=document.getElementById('mx-tip'); if(el) el.style.opacity=0; }
+document.addEventListener('scroll', mxTipHide, true);
+document.addEventListener('mousemove', e=>{ const el=document.getElementById('mx-tip'); if(!el || el.style.opacity==='0') return;
+  const cv=document.getElementById('i-ch-mx'); if(!cv || e.target!==cv) mxTipHide(); }, {passive:true});
 const mxKey=(brand,model,color)=>String(brand||'').trim()+'|'+String(model||'').trim()+'|'+(MX_UNIT==='model'?'':String(color||'').trim());
 let MX_SEL=null;
 const MX_X0=0.3, MX_Y0=0.5;   // 로그 눈금에 0을 놓을 자리
@@ -2173,6 +2178,7 @@ function invMatrixRows(){
 const mxName = x => x.g.model+(x.g.color?' · '+x.g.color:'');
 function renderInvMatrix(){
   const card=document.getElementById('i-mxCard'); if(!card) return;
+  mxTipHide();
   const box=card.querySelector('.chart-box'), grid=document.getElementById('i-mxGrid'), desc=document.getElementById('i-mxDesc');
   state.mxGrade={};
   if(state.invFilters.brand==='ALL'){
@@ -3250,27 +3256,57 @@ function bjAutoPick(){
 document.getElementById('bj-zoom').addEventListener('click',()=>{ document.getElementById('bj-zoom').style.display='none'; });
 
 /* [2026-10-15] 바오지 재고표 엑셀 내려받기 - 화면과 같은 필터·순서. 입고예정은 차수별 내역을 한 칸에 적음 */
-document.getElementById('bj-exportBtn').addEventListener('click',()=>{
+/* [2026-12-14] 엑셀에 상품 사진 넣기 (사용자 요청). 사진 서버가 직접 읽기를 막아서 Worker(/api/img)를 거쳐 가져오고,
+   작게 줄여(JPEG) 맨 앞 「이미지」 칸에 넣음. 같은 사진은 한 번만 담음. 못 가져온 사진은 빈칸 */
+async function bjXlsxImage(src){
+  try{
+    const abs=new URL(src, location.href).toString();
+    const res=await fetch('/api/img?u='+encodeURIComponent(abs), {credentials:'same-origin'});
+    if(!res.ok) return null;
+    const bmp=await createImageBitmap(await res.blob());
+    const k=Math.min(160/bmp.width, 120/bmp.height, 1), w=Math.max(1,Math.round(bmp.width*k)), h=Math.max(1,Math.round(bmp.height*k));
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(bmp,0,0,w,h);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85)); if(!blob) return null;
+    return {bytes:new Uint8Array(await blob.arrayBuffer()), w, h};
+  }catch(e){ return null; }
+}
+async function bjXlsxImages(urls){
+  const uniq=[...new Set(urls.filter(Boolean))], got={}; let i=0;
+  const work=async()=>{ while(i<uniq.length){ const u=uniq[i++]; got[u]=await bjXlsxImage(u); } };
+  await Promise.all(Array.from({length:Math.min(6,uniq.length)}, work));      // 동시에 6장씩
+  const media=[], idx={};
+  uniq.forEach(u=>{ if(got[u]){ idx[u]=media.length; media.push(got[u]); } });
+  return {media, pics: urls.map(u=> u && idx[u]!=null ? idx[u] : -1)};
+}
+document.getElementById('bj-exportBtn').addEventListener('click',async ()=>{
+  const btn=document.getElementById('bj-exportBtn'); if(btn.disabled) return;
   const rows=state.bjExportRows||[];
   const fd=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'날짜 미정';
   // [2026-10-27] 상품명·EDP넘버 추가, 머리글 색·필터·틀고정 (SheetJS 무료판은 칸 색을 못 써서 bjXlsx로 직접 만듦)
-  const cols=[{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
+  const cols=[{h:'이미지',w:13},{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
     {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'최근1개월판매',w:12,t:'n'},{h:'본사재고',w:9,t:'n'},{h:'그로스재고',w:9,t:'n'},{h:'현재 보유개월',w:11,t:'d1'},
     {h:'발주필요수량',w:11,t:'n'},{h:'자동 계산 수량',w:11,t:'n'},{h:'입고수량(입고예정)',w:14,t:'n'},{h:'발주 후 보유개월',w:13,t:'d1'},
     {h:'입고예정 상세(차수·예정일·수량·상태·비고)',w:48},{h:'발주필요',w:18}];
   const data=rows.map(r=>{
     const lines=(state.poLines&&state.poLines[r.code])||[];
     const detail=lines.map((l,i)=>`${i+1}차 ${fd(l.date)} ${l.qty}개 ${l.status||''}${l.note?' ('+l.note+')':''}`.trim()).join(' / ');
-    return [r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.gro||0, r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
+    return ['', r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.gro||0, r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
   });
   const now=new Date();
   const ymd=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
-  bjXlsx(`재고표_${ymd}.xlsx`, '재고표', cols, data);
+  const old=btn.textContent; btn.disabled=true; btn.textContent='사진 준비 중…';
+  try{
+    const imgs=await bjXlsxImages(rows.map(r=>(state.invByCode&&state.invByCode[r.code]||{}).img||''));
+    bjXlsx(`재고표_${ymd}.xlsx`, '재고표', cols, data, {imgCol:0, rowHt:48, media:imgs.media, pics:imgs.pics});
+  } finally { btn.disabled=false; btn.textContent=old; }
 });
 /* [2026-10-27] .xlsx 직접 만들기 (쿠팡 대시보드 dlXlsx와 같은 방식: 압축 없는 zip + 시트 XML)
    머리글 = 굵게 + 회색 바탕, 1행 틀고정, 머리글 필터, 얇은 테두리.
    cols = [{h:머리글, w:폭, t:'n'(숫자)|'p'(비율)|없음(글자), al:'c'}], data = [[값…]] */
-function bjXlsx(fileName, sheetName, cols, data){
+// [2026-12-14] opts = {imgCol, rowHt, media:[{bytes,w,h}], pics:[줄별 media 번호, 없으면 -1]} — 사진 넣기 (없으면 예전과 같음)
+function bjXlsx(fileName, sheetName, cols, data, opts){
+  opts=opts||{}; const media=opts.media||[], pics=opts.pics||[], hasImg=media.length>0 && pics.some(p=>p>=0);
   const X=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const colL=n=>{ let s=''; n++; while(n){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
   // 서식 번호: 0 기본 · 1 머리글 · 2 글자왼 · 3 글자가운데 · 4 숫자 · 5 비율
@@ -3291,7 +3327,7 @@ function bjXlsx(fileName, sheetName, cols, data){
   let sd=`<row r="1" ht="20" customHeight="1">`+cols.map((c,j)=>`<c r="${colL(j)}1" t="inlineStr" s="1"><is><t>${X(c.h)}</t></is></c>`).join('')+'</row>';
   data.forEach((v,ri)=>{
     const R=ri+2;
-    sd+=`<row r="${R}">`+cols.map((c,j)=>{
+    sd+=`<row r="${R}"${hasImg&&opts.rowHt?` ht="${opts.rowHt}" customHeight="1"`:''}>`+cols.map((c,j)=>{
       const x=v[j], ref=colL(j)+R;
       if((c.t==='n'||c.t==='p'||c.t==='d1') && typeof x==='number' && isFinite(x)) return `<c r="${ref}" s="${c.t==='p'?5:c.t==='d1'?6:4}"><v>${x}</v></c>`;
       return `<c r="${ref}" t="inlineStr" s="${c.al==='c'?3:2}"><is><t xml:space="preserve">${X(x)}</t></is></c>`;
@@ -3304,11 +3340,29 @@ function bjXlsx(fileName, sheetName, cols, data){
 <sheetFormatPr defaultRowHeight="16.5"/>
 <cols>${cols.map((c,j)=>`<col min="${j+1}" max="${j+1}" width="${c.w||12}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${sd}</sheetData><autoFilter ref="A1:${lc}${last}"/>
-<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/></worksheet>`;
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>${hasImg?'<drawing r:id="rId1"/>':''}</worksheet>`;
+  // 사진: 칸 안에 들어가게 줄여서 왼쪽 위에서 조금 띄워 놓음 (1px = 9525 EMU)
+  let drawing='', drawRels='';
+  if(hasImg){
+    const colPx=Math.round((cols[opts.imgCol||0].w||12)*7+5), rowPx=Math.round((opts.rowHt||48)*96/72);
+    const boxW=colPx-8, boxH=rowPx-6; let n=0;
+    drawing=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`+
+      pics.map((p,ri)=>{ if(p<0||!media[p]) return ''; const m=media[p], k=Math.min(boxW/m.w, boxH/m.h);
+        const w=Math.round(m.w*k), h=Math.round(m.h*k), ox=Math.round((colPx-w)/2), oy=Math.round((rowPx-h)/2); n++;
+        return `<xdr:oneCellAnchor><xdr:from><xdr:col>${opts.imgCol||0}</xdr:col><xdr:colOff>${ox*9525}</xdr:colOff><xdr:row>${ri+1}</xdr:row><xdr:rowOff>${oy*9525}</xdr:rowOff></xdr:from>`+
+          `<xdr:ext cx="${w*9525}" cy="${h*9525}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n+1}" name="그림 ${n}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`+
+          `<xdr:blipFill><a:blip r:embed="rId${p+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`+
+          `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w*9525}" cy="${h*9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`; }).join('')+
+      '</xdr:wsDr>';
+    drawRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`+
+      media.map((m,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${i+1}.jpeg"/>`).join('')+'</Relationships>';
+  }
   const sn=X(String(sheetName).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31));
   const files={
     '[Content_Types].xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${hasImg?'<Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
 <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
 <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
@@ -3322,13 +3376,20 @@ function bjXlsx(fileName, sheetName, cols, data){
     'xl/styles.xml':styles,
     'xl/worksheets/sheet1.xml':sheet
   };
+  if(hasImg){
+    files['xl/worksheets/_rels/sheet1.xml.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`;
+    files['xl/drawings/drawing1.xml']=drawing;
+    files['xl/drawings/_rels/drawing1.xml.rels']=drawRels;
+    media.forEach((m,i)=>{ files[`xl/media/image${i+1}.jpeg`]=m.bytes; });
+  }
   const enc=new TextEncoder();
   const CRC=bjXlsx.crc||(bjXlsx.crc=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })());
   const crc32=b=>{ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
   const d=new Date(), dosT=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), dosD=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
   const parts=[], central=[]; let off=0;
   Object.keys(files).forEach(name=>{
-    const nb=enc.encode(name), body=enc.encode(files[name]), crc=crc32(body);
+    const nb=enc.encode(name), body=(files[name] instanceof Uint8Array) ? files[name] : enc.encode(files[name]), crc=crc32(body);
     const h=new DataView(new ArrayBuffer(30));
     h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
     h.setUint16(10,dosT,true); h.setUint16(12,dosD,true); h.setUint32(14,crc,true);
