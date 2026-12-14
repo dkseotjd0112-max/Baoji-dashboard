@@ -338,6 +338,7 @@ body.frame .v-top .card .q{margin-bottom:6px;}
 /* [2026-12-11] 기간 열은 좁게, 입고 열은 넓게 (사용자 요청) */
 .bj-pane #bjd-table td:first-child{letter-spacing:-.4px;padding-left:4px;padding-right:2px;}
 .bj-pane #bjd-table .bjd-tg2{font-size:9px;letter-spacing:-.3px;}
+#bjd-rate .bjd-edit{margin-top:2px;font-size:10px;font-weight:600;color:#1F3A93;white-space:nowrap;}   /* [2026-12-14] 재고표에서 고친 발주수량 */
 .bj-pane #bjd-table thead th:first-child{width:1%;}
 .bj-pane #bjd-table thead th:nth-child(6){min-width:40px;}
 #bj-tbody tr, #o-tbody tr{scroll-margin-top:80px;scroll-margin-bottom:40px;}   /* 방향키로 옮길 때 고정 머리글·합계 줄 밑에 숨지 않게 */
@@ -2511,6 +2512,8 @@ function renderBjTable(){
       const mon=rate*30;
       T.rate+=rate; T.total+=fr.total||0; T.codes.push(r.code);
       T.sold+=r.cumQty||0; T.m1+=mon; T.stock+=r.stock||0; T.gro+=r.groStock||0; T.need+=needQty>0?needQty:0; T.po+=poQty(r);
+      // [2026-12-14] 오른쪽 합계 상세는 자동 계산값의 합 (고친 값은 따로 표시, 사용자 결정 1번)
+      T.auto=(T.auto||0)+((!stop && need && autoQty>0) ? autoQty : 0); if(edited) T.edited=true;
       exportRows.push({brand:g.brand, model:g.model, color:g.color, code:r.code, name:r.name, edp:r.edp, size:r.size, inQty:r.inQty, sold:r.cumQty,
         ratio: gSold>0 ? r.cumQty/gSold : null, last30:r.last30||0, stock:r.stock, gro:r.groStock||0, needQty, autoQty, edited, po:poQty(r), days:R.days, need, urgent, review, stop,
         monNow: (!stop && rate>0) ? Math.round(bjTot(r)/rate/30*10)/10 : null,
@@ -2552,7 +2555,7 @@ function renderBjTable(){
       // [2026-12-11] 합계 줄을 누르거나 방향키로 오면 오른쪽 상세에 사이즈 합계 (사용자 요청)
       const gkey='GRP:'+[g.brand,g.model,g.color].join('|');
       const allStop=g.rows.every(x=>x.saleStatus);
-      state.bjGrpMap[gkey]={codes:T.codes.slice(), rate:T.rate, total:T.total, need:T.need, po:T.po,
+      state.bjGrpMap[gkey]={codes:T.codes.slice(), rate:T.rate, total:T.total, need:T.need, auto:T.auto||0, edited:!!T.edited, po:T.po,
         item:{brand:g.brand, model:g.model, color:g.color, img:g.img, name:g.rows[0].name, size:'전체', stock:T.stock, groStock:T.gro,
               saleStatus: allStop ? g.rows[0].saleStatus : '', isGroup:true, n}};
       html+=`<tr class="bj-total" data-gkey="${escAttr(gkey)}" title="누르면 오른쪽 상세에 사이즈 합계"><td>합계</td><td class="num">${n}개</td>`+
@@ -3029,12 +3032,16 @@ function renderBjDetail(){
   // [2026-11-25] 현재고·보유일수(개월)·발주필요수량도 같은 표에 (재고표와 같은 규칙: 바오지 bjRule, 그 밖은 기존 기준)
   const po=G ? G.po : ((state.poOpen&&state.poOpen[code])||0), gro=it.groStock||0, have=bjTot(it)+po, stop=it.saleStatus;
   const isBj=String(it.brand||'').trim()==='바오지', S=bjSettings();
-  // 합계 줄: 발주필요수량 = 재고표 합계 줄과 같은 값 (사이즈별 발주필요수량의 합)
-  const R=G ? {days: fr.rate>0 ? have/fr.rate : Infinity, need:G.need>0, qty:G.need}
+  // 합계 줄: 발주필요수량 = 사이즈별 자동 계산값의 합 ([2026-12-14] 고친 값은 밑에 따로 — 사용자 결정 1번)
+  const R=G ? {days: fr.rate>0 ? have/fr.rate : Infinity, need:G.auto>0, qty:G.auto}
     : isBj ? bjRule(fr.rate, have, stop, S)
     : {days: fr.rate>0 ? have/fr.rate : Infinity, need:!!it.needOrder, qty:it.shortage||0};
   const daysTd = stop ? '-' : !(fr.rate>0) ? '-' : `${(R.days/30).toFixed(1)}개월`;
-  const qtyTd = stop ? `${stop} · 발주 안 함` : R.need ? `${fmtNum(R.qty)}개` : '-';
+  // [2026-12-14] 재고표에서 수량을 고쳤으면 자동 계산값 밑에 「고친 값 N개」 (합계는 사이즈별 고친 값 반영 합 = 재고표 합계 줄)
+  const poE=bjPoEdits(), myEdit = G ? (G.edited ? G.need : null)
+    : (!stop && Object.prototype.hasOwnProperty.call(poE, code) ? poE[code] : null);
+  const editTag = myEdit!=null ? `<div class="bjd-edit" title="재고표에서 고친 발주필요수량${G?' (사이즈별 고친 값 반영 합 = 재고표 합계 줄)':''}">고친 값 ${fmtNum(myEdit)}개</div>` : '';
+  const qtyTd = (stop ? `${stop} · 발주 안 함` : R.need ? `${fmtNum(R.qty)}개` : '-') + editTag;
   // [2026-12-11] 밑줄 설명은 계산식만 짧게 — 발주 안 하는 경우의 설명은 뺌 (사용자 요청)
   const qtySub = G ? (R.need ? '사이즈별 합' : '') : stop ? '' : !(fr.rate>0) ? ''
     : isBj ? (R.need ? `${r1(fr.rate)}×${S.target}−${fmtNum(have)}` : '')
@@ -3097,6 +3104,7 @@ document.getElementById('bj-tbody').addEventListener('change',e=>{
   bjSavePoEdits(o);
   const sc=document.querySelector('#bj-card .tbl-scroll'), st=sc?sc.scrollTop:0, y=window.scrollY;
   renderBjTable(); if(sc) sc.scrollTop=st; window.scrollTo(0,y);
+  if(BJD.code && (BJD.code===code || bjdCodeSet(BJD.code).has(code))) renderBjDetail();   // [2026-12-14] 상세의 「고친 값」 바로 반영
 });
 document.getElementById('bj-tbody').addEventListener('keydown',e=>{
   if(e.key==='Enter' && e.target.closest('input.bj-po-in')){ e.preventDefault(); e.target.blur(); }
