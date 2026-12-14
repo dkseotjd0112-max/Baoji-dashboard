@@ -3264,9 +3264,13 @@ async function bjXlsxImage(src){
     const res=await fetch('/api/img?u='+encodeURIComponent(abs), {credentials:'same-origin'});
     if(!res.ok) return null;
     const bmp=await createImageBitmap(await res.blob());
-    const k=Math.min(160/bmp.width, 120/bmp.height, 1), w=Math.max(1,Math.round(bmp.width*k)), h=Math.max(1,Math.round(bmp.height*k));
+    // [2026-12-14] 재고표 화면처럼 신발이 크게 보이게: 176:102 칸을 꽉 채우고(cover) 118% 확대해 흰 여백을 잘라냄.
+    //   확대해도 깨지지 않게 화면 썸네일의 2배쯤(352×204)으로 저장 (사용자 요청)
+    const w=352, h=204, Z=1.18;
+    const k=Math.max(w/bmp.width, h/bmp.height)*Z, dw=bmp.width*k, dh=bmp.height*k;
     const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
-    const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(bmp,0,0,w,h);
+    const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.imageSmoothingQuality='high';
+    g.drawImage(bmp,(w-dw)/2,(h-dh)/2,dw,dh);
     const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.85)); if(!blob) return null;
     return {bytes:new Uint8Array(await blob.arrayBuffer()), w, h};
   }catch(e){ return null; }
@@ -3284,7 +3288,7 @@ document.getElementById('bj-exportBtn').addEventListener('click',async ()=>{
   const rows=state.bjExportRows||[];
   const fd=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'날짜 미정';
   // [2026-10-27] 상품명·EDP넘버 추가, 머리글 색·필터·틀고정 (SheetJS 무료판은 칸 색을 못 써서 bjXlsx로 직접 만듦)
-  const cols=[{h:'이미지',w:13},{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
+  const cols=[{h:'이미지',w:21},{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
     {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'최근1개월판매',w:12,t:'n'},{h:'본사재고',w:9,t:'n'},{h:'그로스재고',w:9,t:'n'},{h:'현재 보유개월',w:11,t:'d1'},
     {h:'발주필요수량',w:11,t:'n'},{h:'자동 계산 수량',w:11,t:'n'},{h:'입고수량(입고예정)',w:14,t:'n'},{h:'발주 후 보유개월',w:13,t:'d1'},
     {h:'입고예정 상세(차수·예정일·수량·상태·비고)',w:48},{h:'발주필요',w:18}];
@@ -3298,7 +3302,7 @@ document.getElementById('bj-exportBtn').addEventListener('click',async ()=>{
   const old=btn.textContent; btn.disabled=true; btn.textContent='사진 준비 중…';
   try{
     const imgs=await bjXlsxImages(rows.map(r=>(state.invByCode&&state.invByCode[r.code]||{}).img||''));
-    bjXlsx(`재고표_${ymd}.xlsx`, '재고표', cols, data, {imgCol:0, rowHt:48, media:imgs.media, pics:imgs.pics});
+    bjXlsx(`재고표_${ymd}.xlsx`, '재고표', cols, data, {imgCol:0, rowHt:62, media:imgs.media, pics:imgs.pics});
   } finally { btn.disabled=false; btn.textContent=old; }
 });
 /* [2026-10-27] .xlsx 직접 만들기 (쿠팡 대시보드 dlXlsx와 같은 방식: 압축 없는 zip + 시트 XML)
@@ -3329,6 +3333,8 @@ function bjXlsx(fileName, sheetName, cols, data, opts){
     const R=ri+2;
     sd+=`<row r="${R}"${hasImg&&opts.rowHt?` ht="${opts.rowHt}" customHeight="1"`:''}>`+cols.map((c,j)=>{
       const x=v[j], ref=colL(j)+R;
+      // [2026-12-14] 사진 = 엑셀 「셀에 배치」 그림 (값처럼 셀에 들어가서 행을 지우면 같이 지워짐). vm = 그림 번호(1부터)
+      if(hasImg && j===(opts.imgCol||0) && pics[ri]>=0) return `<c r="${ref}" s="3" t="e" vm="${pics[ri]+1}"><v>#VALUE!</v></c>`;
       if((c.t==='n'||c.t==='p'||c.t==='d1') && typeof x==='number' && isFinite(x)) return `<c r="${ref}" s="${c.t==='p'?5:c.t==='d1'?6:4}"><v>${x}</v></c>`;
       return `<c r="${ref}" t="inlineStr" s="${c.al==='c'?3:2}"><is><t xml:space="preserve">${X(x)}</t></is></c>`;
     }).join('')+'</row>';
@@ -3340,29 +3346,39 @@ function bjXlsx(fileName, sheetName, cols, data, opts){
 <sheetFormatPr defaultRowHeight="16.5"/>
 <cols>${cols.map((c,j)=>`<col min="${j+1}" max="${j+1}" width="${c.w||12}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${sd}</sheetData><autoFilter ref="A1:${lc}${last}"/>
-<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>${hasImg?'<drawing r:id="rId1"/>':''}</worksheet>`;
-  // 사진: 칸 안에 들어가게 줄여서 왼쪽 위에서 조금 띄워 놓음 (1px = 9525 EMU)
-  let drawing='', drawRels='';
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/></worksheet>`;
+  // [2026-12-14] 「셀에 배치」 그림 = richData (Excel 365). 그림마다 rich value 하나, 같은 그림 쓰는 셀은 같은 vm
+  const rd={};
   if(hasImg){
-    const colPx=Math.round((cols[opts.imgCol||0].w||12)*7+5), rowPx=Math.round((opts.rowHt||48)*96/72);
-    const boxW=colPx-8, boxH=rowPx-6; let n=0;
-    drawing=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`+
-      pics.map((p,ri)=>{ if(p<0||!media[p]) return ''; const m=media[p], k=Math.min(boxW/m.w, boxH/m.h);
-        const w=Math.round(m.w*k), h=Math.round(m.h*k), ox=Math.round((colPx-w)/2), oy=Math.round((rowPx-h)/2); n++;
-        return `<xdr:oneCellAnchor><xdr:from><xdr:col>${opts.imgCol||0}</xdr:col><xdr:colOff>${ox*9525}</xdr:colOff><xdr:row>${ri+1}</xdr:row><xdr:rowOff>${oy*9525}</xdr:rowOff></xdr:from>`+
-          `<xdr:ext cx="${w*9525}" cy="${h*9525}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${n+1}" name="그림 ${n}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>`+
-          `<xdr:blipFill><a:blip r:embed="rId${p+1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`+
-          `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w*9525}" cy="${h*9525}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`; }).join('')+
-      '</xdr:wsDr>';
-    drawRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const NS='http://schemas.microsoft.com/office/spreadsheetml/2017/richdata', N=media.length;
+    rd['xl/metadata.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<metadata xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:xlrd="${NS}"><metadataTypes count="1"><metadataType name="XLRICHVALUE" minSupportedVersion="120000" copy="1" pasteAll="1" pasteValues="1" merge="1" splitFirst="1" rowColShift="1" clearFormats="1" clearComments="1" assign="1" coerce="1"/></metadataTypes>`+
+      `<futureMetadata name="XLRICHVALUE" count="${N}">`+media.map((m,i)=>`<bk><extLst><ext uri="{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}"><xlrd:rvb i="${i}"/></ext></extLst></bk>`).join('')+'</futureMetadata>'+
+      `<valueMetadata count="${N}">`+media.map((m,i)=>`<bk><rc t="1" v="${i}"/></bk>`).join('')+'</valueMetadata></metadata>';
+    rd['xl/richData/rdrichvalue.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<rvData xmlns="${NS}" count="${N}">`+media.map((m,i)=>`<rv s="0"><v>${i}</v><v>5</v></rv>`).join('')+'</rvData>';
+    rd['xl/richData/rdrichvaluestructure.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<rvStructures xmlns="${NS}" count="1"><s t="_localImage"><k n="_rvRel:LocalImageIdentifier" t="i"/><k n="CalcOrigin" t="i"/></s></rvStructures>`;
+    rd['xl/richData/rdRichValueTypes.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<rvTypesInfo xmlns="http://schemas.microsoft.com/office/spreadsheetml/2017/richdata2" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="x" xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><global><keyFlags>`+
+      `<key name="_Self"><flag name="ExcludeFromFile" value="1"/><flag name="ExcludeFromCalcComparison" value="1"/></key><key name="_DisplayString"><flag name="ExcludeFromCalcComparison" value="1"/></key>`+
+      `<key name="_Flags"><flag name="ExcludeFromCalcComparison" value="1"/></key><key name="_Format"><flag name="ExcludeFromCalcComparison" value="1"/></key>`+
+      `<key name="_SubLabel"><flag name="ExcludeFromCalcComparison" value="1"/></key><key name="_Attribution"><flag name="ExcludeFromCalcComparison" value="1"/></key>`+
+      `<key name="_Icon"><flag name="ExcludeFromCalcComparison" value="1"/></key><key name="_Display"><flag name="ExcludeFromCalcComparison" value="1"/></key>`+
+      `<key name="_CanonicalPropertyNames"><flag name="ExcludeFromCalcComparison" value="1"/></key><key name="_ClassificationId"><flag name="ExcludeFromCalcComparison" value="1"/></key>`+
+      '</keyFlags></global></rvTypesInfo>';
+    rd['xl/richData/richValueRel.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<richValueRels xmlns="http://schemas.microsoft.com/office/spreadsheetml/2022/richvaluerel" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`+media.map((m,i)=>`<rel r:id="rId${i+1}"/>`).join('')+'</richValueRels>';
+    rd['xl/richData/_rels/richValueRel.xml.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`+
       media.map((m,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${i+1}.jpeg"/>`).join('')+'</Relationships>';
   }
   const sn=X(String(sheetName).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31));
   const files={
     '[Content_Types].xml':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${hasImg?'<Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':''}
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${hasImg?'<Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/xl/metadata.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml"/>'+
+  '<Override PartName="/xl/richData/rdrichvalue.xml" ContentType="application/vnd.ms-excel.rdrichvalue+xml"/><Override PartName="/xl/richData/rdrichvaluestructure.xml" ContentType="application/vnd.ms-excel.rdrichvaluestructure+xml"/>'+
+  '<Override PartName="/xl/richData/rdRichValueTypes.xml" ContentType="application/vnd.ms-excel.rdrichvaluetypes+xml"/><Override PartName="/xl/richData/richValueRel.xml" ContentType="application/vnd.ms-excel.richvaluerel+xml"/>':''}
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
 <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
 <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
@@ -3372,15 +3388,17 @@ function bjXlsx(fileName, sheetName, cols, data, opts){
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${sn}" sheetId="1" r:id="rId1"/></sheets>
 <definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${sn}'!$A$1:$${lc}$${last}</definedName></definedNames></workbook>`,
     'xl/_rels/workbook.xml.rels':`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${hasImg?
+  '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sheetMetadata" Target="metadata.xml"/>'+
+  '<Relationship Id="rId4" Type="http://schemas.microsoft.com/office/2017/06/relationships/rdRichValue" Target="richData/rdrichvalue.xml"/>'+
+  '<Relationship Id="rId5" Type="http://schemas.microsoft.com/office/2017/06/relationships/rdRichValueStructure" Target="richData/rdrichvaluestructure.xml"/>'+
+  '<Relationship Id="rId6" Type="http://schemas.microsoft.com/office/2017/06/relationships/rdRichValueTypes" Target="richData/rdRichValueTypes.xml"/>'+
+  '<Relationship Id="rId7" Type="http://schemas.microsoft.com/office/2022/10/relationships/richValueRel" Target="richData/richValueRel.xml"/>':''}</Relationships>`,
     'xl/styles.xml':styles,
     'xl/worksheets/sheet1.xml':sheet
   };
   if(hasImg){
-    files['xl/worksheets/_rels/sheet1.xml.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>`;
-    files['xl/drawings/drawing1.xml']=drawing;
-    files['xl/drawings/_rels/drawing1.xml.rels']=drawRels;
+    Object.assign(files, rd);
     media.forEach((m,i)=>{ files[`xl/media/image${i+1}.jpeg`]=m.bytes; });
   }
   const enc=new TextEncoder();
