@@ -2521,7 +2521,7 @@ function renderBjTable(){
       // [2026-12-14] 오른쪽 합계 상세는 자동 계산값의 합 (고친 값은 따로 표시, 사용자 결정 1번)
       T.auto=(T.auto||0)+((!stop && need && autoQty>0) ? autoQty : 0); if(edited) T.edited=true;
       exportRows.push({brand:g.brand, model:g.model, color:g.color, code:r.code, name:r.name, edp:r.edp, size:r.size, inQty:r.inQty, sold:r.cumQty,
-        ratio: gSold>0 ? r.cumQty/gSold : null, last30:r.last30||0, stock:r.stock, gro:r.groStock||0, needQty, autoQty, edited, po:poQty(r), days:R.days, need, urgent, review, stop,
+        ratio: gSold>0 ? r.cumQty/gSold : null, last30:r.last30||0, monAvg:(fr.allOut||fr.hold)?null:Math.round(mon), stock:r.stock, gro:r.groStock||0, needQty, autoQty, edited, po:poQty(r), days:R.days, need, urgent, review, stop,
         monNow: (!stop && rate>0) ? Math.round(bjTot(r)/rate/30*10)/10 : null,
         monAfter: (!stop && rate>0) ? Math.round((bjTot(r)+poQty(r)+(needQty||0))/rate/30*10)/10 : null});
       const r1=v=>Math.round(v*10)/10;
@@ -3289,13 +3289,13 @@ document.getElementById('bj-exportBtn').addEventListener('click',async ()=>{
   const fd=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'날짜 미정';
   // [2026-10-27] 상품명·EDP넘버 추가, 머리글 색·필터·틀고정 (SheetJS 무료판은 칸 색을 못 써서 bjXlsx로 직접 만듦)
   const cols=[{h:'이미지',w:21},{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
-    {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'최근1개월판매',w:12,t:'n'},{h:'본사재고',w:9,t:'n'},{h:'그로스재고',w:9,t:'n'},{h:'현재 보유개월',w:11,t:'d1'},
+    {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'월평균 판매',w:12,t:'n'},{h:'본사재고',w:9,t:'n'},{h:'그로스재고',w:9,t:'n'},{h:'현재 보유개월',w:11,t:'d1'},
     {h:'발주필요수량',w:11,t:'n'},{h:'자동 계산 수량',w:11,t:'n'},{h:'입고수량(입고예정)',w:14,t:'n'},{h:'발주 후 보유개월',w:13,t:'d1'},
     {h:'입고예정 상세(차수·예정일·수량·상태·비고)',w:48},{h:'발주필요',w:18}];
   const data=rows.map(r=>{
     const lines=(state.poLines&&state.poLines[r.code])||[];
     const detail=lines.map((l,i)=>`${i+1}차 ${fd(l.date)} ${l.qty}개 ${l.status||''}${l.note?' ('+l.note+')':''}`.trim()).join(' / ');
-    return ['', r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.last30, r.stock, r.gro||0, r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
+    return ['', r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.monAvg, r.stock, r.gro||0, r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
   });
   const now=new Date();
   const ymd=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
