@@ -2236,8 +2236,9 @@ function renderInvMatrix(){
   const selRing={id:'mxSel', afterDatasetsDraw(ch){ const k=state._mxSelK; if(!k) return; const {ctx}=ch; ctx.save();
     ch.data.datasets.forEach((d,di)=>{ const meta=ch.getDatasetMeta(di); if(meta.hidden) return;
       d.data.forEach((p,i)=>{ const g=p.it.g; if(mxKey(g.brand,g.model,g.color)!==k) return; const el=meta.data[i]; if(!el) return;
-        ctx.beginPath(); ctx.arc(el.x, el.y, 8.5, 0, Math.PI*2); ctx.lineWidth=4; ctx.strokeStyle='#fff'; ctx.stroke();
-        ctx.beginPath(); ctx.arc(el.x, el.y, 8.5, 0, Math.PI*2); ctx.lineWidth=2.2; ctx.strokeStyle='#111'; ctx.stroke(); }); });
+        // [2026-12-14] 테두리가 너무 크다는 의견 → 점(반지름 5) 바로 바깥에 얇게
+        ctx.beginPath(); ctx.arc(el.x, el.y, 6.3, 0, Math.PI*2); ctx.lineWidth=2.6; ctx.strokeStyle='#fff'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(el.x, el.y, 6.3, 0, Math.PI*2); ctx.lineWidth=1.5; ctx.strokeStyle='#111'; ctx.stroke(); }); });
     ctx.restore(); }};
   mk('i-ch-mx',{type:'scatter',data:{datasets:ds},plugins:[fills, selRing],
     options:{responsive:true,maintainAspectRatio:false,
@@ -3204,6 +3205,22 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
   const a=links[j]; openBjDetail(keyOf(a));
   const tr=a.closest('tr'); if(tr) tr.scrollIntoView({block:'nearest'});
+});
+/* [2026-12-14] 재고표에서 품목을 고른 상태(방향키·클릭)로 숫자를 치면 그 줄의 발주필요수량 칸에 바로 들어감 (사용자 요청:
+   방향키로 움직이면서 발주수량 고치기). 칸 안에서는 ↑/↓ 로 위·아래 칸 이동, Esc = 칸에서 빠져나와 다시 방향키로 품목 이동 */
+document.addEventListener('keydown',e=>{
+  if(!/^[0-9]$/.test(e.key) || e.ctrlKey||e.altKey||e.metaKey) return;
+  if(e.target.closest && e.target.closest('input,select,textarea,[contenteditable="true"]')) return;
+  if(!BJD.code || !document.getElementById('view-inv').classList.contains('on')) return;
+  const inp=[...document.querySelectorAll('#bj-tbody input.bj-po-in')].find(x=>x.dataset.code===BJD.code); if(!inp) return;
+  e.preventDefault();
+  // 사람이 친 것처럼 넣어야 칸을 벗어날 때 저장(change)이 일어남
+  inp.focus({preventScroll:true}); inp.select();
+  if(!document.execCommand('insertText', false, e.key)){ inp.value=e.key; inp.addEventListener('blur',()=>inp.dispatchEvent(new Event('change',{bubbles:true})),{once:true}); }
+});
+document.getElementById('bj-tbody').addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return; const inp=e.target.closest('input.bj-po-in'); if(!inp) return;
+  e.preventDefault(); e.stopPropagation(); inp.blur();      // 상세는 닫지 않음 (한 번 더 Esc 면 닫힘)
 });
 // 합계 줄을 누르면 사이즈 합계 상세
 document.getElementById('bj-tbody').addEventListener('click',e=>{
