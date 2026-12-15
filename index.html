@@ -1573,7 +1573,8 @@ function parseWorkbook(buf){
     price:toNum(r['온라인판매가']), consumerPrice:toNum(r['소비자가격']),
     edp:r['EDP넘버']||'', costPrice:toNum(r['입고단가']),
     // [2026-10-13] 바오지 재고표용. 매크로가 아직 이 두 열을 안 내보내면 빈 값으로 둡니다.
-    color:r['컬러']||'', inQty:(r['누적입고수량']===undefined||r['누적입고수량']==='')?null:toNum(r['누적입고수량']),
+    color:r['컬러']||'', colorEn:String(r['컬러(영문)']||'').trim(),   // [2026-12-15] vol5 마스터 「컬러(영문)」 (내보내기 28번째 열)
+    inQty:(r['누적입고수량']===undefined||r['누적입고수량']==='')?null:toNum(r['누적입고수량']),
     // [2026-10-16] 판매상태: 단종(추가 발주 계획 없음) / 공급불가(제조사 재고 없음) → 발주 판단에서 제외. 빈 값 = 판매중
     // [2026-12-10] 발주보류(MD 요청 등으로 당분간 발주 안 함)도 같은 방식으로 발주 판단 제외
     saleStatus: ['단종','공급불가','발주보류'].includes(String(r['판매상태']||'').trim()) ? String(r['판매상태']).trim() : '',
@@ -3283,19 +3284,20 @@ async function bjXlsxImages(urls){
   uniq.forEach(u=>{ if(got[u]){ idx[u]=media.length; media.push(got[u]); } });
   return {media, pics: urls.map(u=> u && idx[u]!=null ? idx[u] : -1)};
 }
+// [2026-12-15] 엑셀 「색상(영문)」 = vol5 마스터테이블 「컬러(영문)」 그대로 (사용자가 직접 넣음, 빈칸이면 빈칸)
 document.getElementById('bj-exportBtn').addEventListener('click',async ()=>{
   const btn=document.getElementById('bj-exportBtn'); if(btn.disabled) return;
   const rows=state.bjExportRows||[];
   const fd=d=>d?`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`:'날짜 미정';
   // [2026-10-27] 상품명·EDP넘버 추가, 머리글 색·필터·틀고정 (SheetJS 무료판은 칸 색을 못 써서 bjXlsx로 직접 만듦)
-  const cols=[{h:'이미지',w:21},{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
+  const cols=[{h:'이미지',w:21},{h:'브랜드',w:11},{h:'모델',w:12},{h:'색상',w:11},{h:'색상(영문)',w:16},{h:'상품코드',w:20},{h:'상품명',w:40},{h:'EDP넘버',w:18},{h:'사이즈',w:7,al:'c'},
     {h:'누적입고수량',w:11,t:'n'},{h:'누적판매수량',w:11,t:'n'},{h:'누적판매비율',w:11,t:'p'},{h:'월평균 판매',w:12,t:'n'},{h:'본사재고',w:9,t:'n'},{h:'그로스재고',w:9,t:'n'},{h:'재고합계',w:9,t:'n'},{h:'현재 보유개월',w:11,t:'d1'},
     {h:'발주필요수량',w:11,t:'n'},{h:'자동 계산 수량',w:11,t:'n'},{h:'입고수량(입고예정)',w:14,t:'n'},{h:'발주 후 보유개월',w:13,t:'d1'},
     {h:'입고예정 상세(차수·예정일·수량·상태·비고)',w:48},{h:'발주필요',w:18}];
   const data=rows.map(r=>{
     const lines=(state.poLines&&state.poLines[r.code])||[];
     const detail=lines.map((l,i)=>`${i+1}차 ${fd(l.date)} ${l.qty}개 ${l.status||''}${l.note?' ('+l.note+')':''}`.trim()).join(' / ');
-    return ['', r.brand, r.model, r.color, r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.monAvg, r.stock, r.gro||0, (r.stock||0)+(r.gro||0), r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
+    return ['', r.brand, r.model, r.color, (state.invByCode[r.code]||{}).colorEn||'', r.code, r.name, r.edp, r.size, r.inQty, r.sold, r.ratio, r.monAvg, r.stock, r.gro||0, (r.stock||0)+(r.gro||0), r.monNow, r.needQty||null, r.autoQty||null, r.po||null, r.monAfter, detail, r.stop?r.stop:((r.urgent?'발주(결품 예상)':(r.need?'발주':''))+(r.edited?' · 수량 고침':''))];
   });
   const now=new Date();
   const ymd=now.getFullYear()+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0');
