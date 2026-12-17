@@ -1011,7 +1011,12 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
 .rp-d.today{box-shadow:inset 0 0 0 1px var(--text-tertiary);border-radius:6px;}
 .rp-d.fut{color:var(--text-tertiary);}
 .rp-foot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border-default);}
-.rp-sel{flex:1;color:var(--text-secondary);font-size:12px;}
+.rp-sel{flex:1;color:var(--text-secondary);font-size:12px;display:flex;align-items:center;gap:6px;}
+.rp-foot .rp-pick{display:inline-flex;align-items:center;gap:6px;font:600 12.5px/1 'Pretendard',sans-serif;color:var(--text-primary);border:1px solid var(--border-default);background:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;font-variant-numeric:tabular-nums;}
+.rp-foot .rp-pick small{font-size:10.5px;font-weight:500;color:var(--text-tertiary);}
+.rp-foot .rp-pick.on{border:2px solid var(--color-primary-500);padding:5px 9px;background:rgba(44,75,184,.06);}
+.rp-foot .rp-pick.on small{color:var(--color-primary-500);}
+.rp-to{color:var(--text-tertiary);} .rp-days{margin-left:4px;color:var(--text-tertiary);}
 .rp-foot button{font:600 12px/1 'Pretendard',sans-serif;border:1px solid var(--border-default);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer;}
 .rp-foot button.ok{background:var(--color-primary-500);border-color:var(--color-primary-500);color:#fff;}
 .rp-foot button.ok:disabled{opacity:.45;cursor:default;}
@@ -5617,12 +5622,17 @@ function rpParse(s){
 }
 let RP=null;
 function rpClose(){ if(RP){ RP.el.remove(); document.removeEventListener('mousedown',RP.out,true); document.removeEventListener('keydown',RP.key,true); RP=null; } }
-function rpOpen(anchor, from, to, onApply){
+/* [2026-12-17] 시작·끝을 따로 고침 (사용자 요청: 시작만 바꿀 때 끝까지 다시 고르던 불편)
+   아래 「시작」「끝」 칸 중 고른 칸(파란 테두리)만 바뀜. 시작을 고르면 자동으로 「끝」 칸으로 넘어감.
+   act = 's' | 'e' — 처음 고를 칸 (주문분석 끝 날짜 칸을 누르면 'e') */
+function rpShow(d, right){ if(d) RP.view=new Date(d.getFullYear(), d.getMonth()-(right?1:0), 1); }
+function rpOpen(anchor, from, to, onApply, act){
   rpClose();
   const s=rpParse(from), e=rpParse(to), today=new Date(); today.setHours(0,0,0,0);
-  const base=e||s||today;
-  RP={el:document.createElement('div'), s, e, hover:null, onApply,
-      view:new Date(base.getFullYear(), base.getMonth()-1, 1)};   // 왼쪽 달 = 끝 날짜의 전달
+  act = (act==='e' && s) ? 'e' : 's';
+  RP={el:document.createElement('div'), s, e, hover:null, onApply, act, view:null};
+  const base = act==='s' ? (s||e||today) : (e||s||today);
+  rpShow(base, !(act==='s' && s));   // 시작을 고칠 땐 시작 달이 왼쪽, 아니면 끝 달이 오른쪽
   RP.el.className='rp-pop'; document.body.appendChild(RP.el);
   const place=()=>{ const r=anchor.getBoundingClientRect(), w=RP.el.offsetWidth, h=RP.el.offsetHeight;
     let x=Math.min(r.left, window.innerWidth-w-8), y=r.bottom+6; if(y+h>window.innerHeight-8) y=Math.max(8, r.top-h-6);
@@ -5635,13 +5645,15 @@ function rpOpen(anchor, from, to, onApply){
     const b=ev.target.closest('[data-nav]'); if(b){ RP.view=new Date(RP.view.getFullYear(), RP.view.getMonth()+(+b.dataset.nav), 1); rpDraw(); return; }
     const mt=ev.target.closest('.rp-mt'); if(mt){ const [y,m]=mt.dataset.ym.split('-').map(Number); RP.s=new Date(y,m,1); RP.e=new Date(y,m+1,0); rpDraw(); return; }
     const d=ev.target.closest('.rp-d[data-t]'); if(d){ const t=new Date(+d.dataset.t);
-      if(!RP.s || RP.e){ RP.s=t; RP.e=null; } else { if(t<RP.s){ RP.e=RP.s; RP.s=t; } else RP.e=t; }
-      rpDraw(); return; }
+      if(RP.act==='s' || !RP.s){ RP.s=t; if(RP.e && t>RP.e) RP.e=null; RP.act='e'; }   // 시작만 바꿈 (끝보다 뒤면 끝은 다시 고름)
+      else { if(t<RP.s){ RP.e=RP.s; RP.s=t; } else RP.e=t; }                          // 끝만 바꿈 (시작보다 앞이면 서로 바꿈)
+      RP.hover=null; rpDraw(); return; }
+    const pk=ev.target.closest('.rp-pick[data-act]'); if(pk){ RP.act=pk.dataset.act; const d=RP.act==='s'?RP.s:RP.e; if(d) rpShow(d, RP.act==='e'); rpDraw(); return; }
     if(ev.target.closest('.rp-cancel')){ rpClose(); return; }
     if(ev.target.closest('.rp-ok') && RP.s){ const a=rpYmd(RP.s), z=rpYmd(RP.e||RP.s), f=RP.onApply; rpClose(); f(a,z); }
   });
   RP.el.addEventListener('mouseover',ev=>{ const d=ev.target.closest('.rp-d[data-t]'); const h=d?+d.dataset.t:null;
-    if(RP.s && !RP.e && h!==RP.hover){ RP.hover=h; rpDraw(); } });
+    if(RP.s && !RP.e && RP.act==='e' && h!==RP.hover){ RP.hover=h; rpDraw(); } });
   rpDraw(); place();
 }
 function rpDraw(){
@@ -5662,7 +5674,11 @@ function rpDraw(){
   RP.el.innerHTML=`<div class="rp-nav"><button type="button" data-nav="-12" title="1년 앞">«</button><button type="button" data-nav="-1" title="한 달 앞">‹</button>`+
     `<span class="rp-sp"></span><button type="button" data-nav="1" title="한 달 뒤">›</button><button type="button" data-nav="12" title="1년 뒤">»</button></div>`+
     `<div class="rp-months">${month(0)}${month(1)}</div>`+
-    `<div class="rp-foot"><span class="rp-sel">${s?`${rpYmd(s)} → ${e?rpYmd(e):'끝 날짜를 누르세요'}${e?` (${days}일)`:''}`:'시작 날짜를 누르세요 · 달 이름 = 그 달 전체'}</span>`+
+    `<div class="rp-foot"><span class="rp-sel">`+
+      `<button type="button" class="rp-pick${RP.act==='s'?' on':''}" data-act="s" title="누르면 시작 날짜만 고침"><small>시작</small>${s?rpYmd(s):'고르세요'}</button>`+
+      `<span class="rp-to">→</span>`+
+      `<button type="button" class="rp-pick${RP.act==='e'?' on':''}" data-act="e" title="누르면 끝 날짜만 고침"><small>끝</small>${e?rpYmd(e):(s?'고르세요':'-')}</button>`+
+      `<span class="rp-days">${s&&e?`${days}일`:''}</span></span>`+
     `<button type="button" class="rp-cancel">취소</button><button type="button" class="ok rp-ok"${s?'':' disabled'}>적용</button></div>`;
 }
 /* 주문분석 기간 칸: 누르면 달력, 숫자로 직접 고쳐도 됨(20261201 · 2026.12.01 → 2026-12-01). 틀린 날짜는 되돌림 */
@@ -5678,12 +5694,12 @@ function rpDraw(){
     if(!d){ el.value=el.dataset.prev||''; ev.stopImmediatePropagation(); return; }
     el.value=rpYmd(d); el.dataset.prev=el.value;
   }, true);
-  const open=()=>rpOpen(box, fromEl.value, toEl.value, (a,z)=>{
+  const open=act=>rpOpen(box, fromEl.value, toEl.value, (a,z)=>{
     fromEl.value=a; toEl.value=z; fromEl.dataset.prev=a; toEl.dataset.prev=z;
     toEl.dispatchEvent(new Event('change',{bubbles:true}));   // 기존 처리: 두 칸 값을 같이 읽어 「직접 지정」 + 조회 노란색
-  });
-  [fromEl,toEl].forEach(el=>el.addEventListener('click',open));
-  document.getElementById('o-calBtn').addEventListener('click',open);
+  }, act);
+  fromEl.addEventListener('click',()=>open('s')); toEl.addEventListener('click',()=>open('e'));   // [2026-12-17] 누른 칸만 고침
+  document.getElementById('o-calBtn').addEventListener('click',()=>open('s'));
 })();
 /* 재고표 「기간 판매」: 고른 기간(시작~끝, 끝 날짜 포함)의 판매수량(일반판매+체험단) — 이 브라우저에 기억 */
 function bjPeriod(){ try{ const p=JSON.parse(localStorage.getItem('bjPeriod_v1')||'null'); return (p&&rpParse(p.from)&&rpParse(p.to))?p:null; }catch(e){ return null; } }
