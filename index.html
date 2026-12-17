@@ -1026,6 +1026,11 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
 .bj-period-x{border:0;background:transparent;cursor:pointer;color:var(--text-tertiary);font-size:13px;padding:0 3px;}
 #bj-table th.bj-pcol,#bj-table td.bj-pcol{background:#fffbea;}
 #bj-table th.bj-pcol small{display:block;font-weight:500;font-size:10px;color:var(--text-tertiary);margin-top:2px;}
+/* [2026-12-17] 넓게 늘어나던 칸 줄임 (사용자 요청): 기간 판매 · 현재 보유개월 · 발주필요수량 / 새 칸 최종재고·재고비율 */
+#bj-table th.bj-pcol{width:58px;} #bj-table th.bj-pcol small{font-size:9.5px;letter-spacing:-.3px;}
+#bj-table th.bj-w-m{width:62px;} #bj-table th.bj-w-s{width:48px;}
+#bj-table tbody td.bj-days{white-space:normal;line-height:1.2;word-break:keep-all;}   /* 「판단 보류 (10일)」 등 긴 글자는 두 줄로 → 칸이 넓어지지 않게 */
+#bj-table td.bj-fin{font-weight:600;} #bj-table td.bj-fin-r{color:var(--text-secondary);}
 </style>
 </head>
 <body>
@@ -1183,10 +1188,10 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <table id="bj-table"><thead><tr class="g1">
             <th rowspan="2">이미지</th><th rowspan="2" class="bj-col-model">모델</th><th rowspan="2">색상</th><th rowspan="2" class="bj-col-code">상품코드</th><th rowspan="2" class="num">사이즈</th>
             <th rowspan="2" class="num" title="누적 입고수량">누적<br>입고</th><th rowspan="2" class="num" title="누적 판매수량 (첫 판매일부터, 일반판매 + 체험단)">누적<br>판매</th><th rowspan="2" class="num" title="같은 모델·색상 안에서 이 사이즈가 차지하는 누적 판매 비율">판매<br>비율</th><th rowspan="2" class="num" title="월평균 판매 = 하루판매 × 30&#10;하루판매 = 최근 90일 판매(일반판매 + 체험단) ÷ 재고일수(품절일 뺌)&#10;보유개월·발주필요수량이 이 값으로 계산됩니다">월평균<br>판매</th>
-            <th colspan="3" class="num bj-grp">현재</th><th colspan="3" class="num bj-grp bj-grp-after">발주 후</th>
+            <th colspan="3" class="num bj-grp">현재</th><th colspan="5" class="num bj-grp bj-grp-after">발주 후</th>
           </tr><tr class="g2">
-            <th class="num" title="본사재고 = 리치 + GL 3PL 재고">본사<br>재고</th><th class="num" title="쿠팡 로켓그로스 창고 재고 (주문가능수량)">그로스<br>재고</th><th class="num" title="현재 보유개월 = (본사재고 + 그로스재고) ÷ 하루판매 ÷ 30">보유<br>개월</th>
-            <th class="num bj-grp-after" title="발주필요수량 = 하루판매 × 목표 보유 − (본사재고 + 그로스재고 + 입고예정). 칸을 눌러 직접 고칠 수 있음 (지우면 자동 계산값)">발주필요<br>수량</th><th class="num bj-grp-after" title="입고 예정수량">입고예정<br>수량</th><th class="num bj-grp-after" title="발주 후 보유개월 = (본사재고 + 그로스재고 + 입고예정 + 발주필요수량) ÷ 하루판매 ÷ 30">보유<br>개월</th>
+            <th class="num" title="본사재고 = 리치 + GL 3PL 재고">본사<br>재고</th><th class="num" title="쿠팡 로켓그로스 창고 재고 (주문가능수량)">그로스<br>재고</th><th class="num bj-w-m" title="현재 보유개월 = (본사재고 + 그로스재고) ÷ 하루판매 ÷ 30">보유<br>개월</th>
+            <th class="num bj-grp-after bj-w-m" title="발주필요수량 = 하루판매 × 목표 보유 − (본사재고 + 그로스재고 + 입고예정). 칸을 눌러 직접 고칠 수 있음 (지우면 자동 계산값)">발주필요<br>수량</th><th class="num bj-grp-after" title="입고 예정수량">입고예정<br>수량</th><th class="num bj-grp-after bj-w-s" title="최종재고 = 본사재고 + 그로스재고 + 입고예정 + 발주필요수량">최종<br>재고</th><th class="num bj-grp-after bj-w-s" title="재고비율 = 이 사이즈 최종재고 ÷ 같은 모델·색상 최종재고 합계&#10;판매비율과 비슷하면 사이즈가 고르게 소진됨">재고<br>비율</th><th class="num bj-grp-after" title="발주 후 보유개월 = (본사재고 + 그로스재고 + 입고예정 + 발주필요수량) ÷ 하루판매 ÷ 30">보유<br>개월</th>
           </tr></thead><tbody id="bj-tbody"></tbody></table>
         </div>
         </div><div class="bj-splitter" id="bj-splitter" title="끌어서 크기 조절"></div><div class="bj-pane empty" id="bj-pane"><div class="bj-pane-empty">품번을 누르면 여기에 상세 판매현황이 나옵니다</div></div></div>
@@ -2552,7 +2557,8 @@ function renderBjTable(){
     const shortName=r=> (r.color||!r.name) ? '' : String(r.name).trim().split(/\s+/).slice(pre).join(' ');
     // [2026-11-25] 같은 모델·색상 합계 줄 (SKU가 2개 이상일 때만). 이미지·모델·색상 칸은 합계 줄까지 합침
     const span = n>1 ? n+1 : n;
-    const T={inQ:0, inNull:true, sold:0, m1:0, stock:0, gro:0, need:0, po:0, rate:0, total:0, codes:[], pq:0};   // rate·total·codes = 합계 줄 상세용 (2026-12-11)
+    const T={inQ:0, inNull:true, sold:0, m1:0, stock:0, gro:0, need:0, po:0, rate:0, total:0, codes:[], pq:0, fin:0};   // rate·total·codes = 합계 줄 상세용 (2026-12-11)
+    const gStart=html.length, finBy={};   // [2026-12-17] 재고비율 = 이 줄 최종재고 ÷ 같은 모델·색상 최종재고 합 (묶음을 다 그린 뒤 채움)
     g.rows.forEach((r,i)=>{
       const pname=shortName(r);
       const fr=bjdForecastRate(r.code, today), rate=fr.rate;   // [2026-10-27] 재고 있던 날 기준. 품절·보류는 rate 0
@@ -2573,6 +2579,8 @@ function renderBjTable(){
       if(urgent) urgentCnt++;
       if(review) reviewCnt++;
       const ratio=gSold>0 ? Math.round(r.cumQty/gSold*1000)/10+'%' : '-';
+      // [2026-12-17] 최종재고 = 본사 + 그로스 + 입고예정 + 발주필요수량 (단종·공급불가·발주보류는 발주 없음)
+      const fin=Math.max(0, bjTot(r)+poQty(r)+(stop?0:(needQty>0?needQty:0))); finBy[r.code]=fin; T.fin+=fin;
       if(r.inQty!=null){ T.inQ+=r.inQty; T.inNull=false; }
       // [2026-12-11] 「1개월 판매」 자리 → 「월평균 판매」 = 하루판매 × 30 (보유개월 계산과 같은 값, 사용자 요청)
       const mon=rate*30;
@@ -2614,8 +2622,13 @@ function renderBjTable(){
         `<td class="num">${fmtNum(r.stock)}</td><td class="num">${r.groStock?fmtNum(r.groStock):'-'}</td><td class="num bj-days">${nowTxt}</td>`+
         `<td class="num" title="">${stop?`<span class="bj-stop-tag${stop==='발주보류'?' hold':''}">${stop}</span>`:''}${urgent?'<span class="bj-urgent-tag" title="결품 예상: 보유가 리드타임보다 짧음">결품</span>':''}${poCell}</td>`+
         `<td class="num">${poQty(r)>0?`<span class="bj-po" data-code="${escAttr(r.code)}">${fmtNum(poQty(r))}</span>`:'-'}</td>`+
+        `<td class="num bj-fin">${fmtNum(fin)}</td><td class="num bj-fin-r">\u0001R${escAttr(r.code)}\u0001</td>`+
         `<td class="num bj-days">${afterTxt}</td></tr>`;
     });
+    html = html.slice(0,gStart) + html.slice(gStart).replace(/\u0001R([^\u0001]*)\u0001/g, (m,c)=>{
+      const k=Object.keys(finBy).find(x=>escAttr(x)===c); const v=k!=null?finBy[k]:0;
+      return T.fin>0 ? (Math.round(v/T.fin*1000)/10)+'%' : '-'; });
+    GT.fin=(GT.fin||0)+T.fin;
     // [2026-12-10] 총 합계용으로 모델·색상 합계를 더해 둠
     GT.n+=n; GT.g++; if(!T.inNull){ GT.inQ+=T.inQ; GT.inNull=false; } GT.sold+=T.sold; GT.pq+=T.pq; GT.m1+=T.m1; GT.stock+=T.stock; GT.gro+=T.gro; GT.need+=T.need; GT.po+=T.po;
     if(n>1){
@@ -2627,7 +2640,7 @@ function renderBjTable(){
               saleStatus: allStop ? g.rows[0].saleStatus : '', isGroup:true, n}};
       html+=`<tr class="bj-total" data-gkey="${escAttr(gkey)}" title="누르면 오른쪽 상세에 사이즈 합계"><td>합계</td><td class="num">${n}개</td>`+
         `<td class="num">${T.inNull?'-':fmtNum(T.inQ)}</td><td class="num">${fmtNum(T.sold)}</td><td class="num">${gSold>0?'100%':'-'}</td><td class="num">${fmtNum(Math.round(T.m1))}</td>`+pTd(T.pq?fmtNum(T.pq):'-')+
-        `<td class="num">${fmtNum(T.stock)}</td><td class="num">${T.gro?fmtNum(T.gro):'-'}</td><td class="num"></td><td class="num">${T.need>0?fmtNum(T.need):'-'}</td><td class="num">${T.po>0?fmtNum(T.po):'-'}</td><td class="num"></td></tr>`;
+        `<td class="num">${fmtNum(T.stock)}</td><td class="num">${T.gro?fmtNum(T.gro):'-'}</td><td class="num"></td><td class="num">${T.need>0?fmtNum(T.need):'-'}</td><td class="num">${T.po>0?fmtNum(T.po):'-'}</td><td class="num">${fmtNum(T.fin)}</td><td class="num">${T.fin>0?'100%':'-'}</td><td class="num"></td></tr>`;
     }
   });
   document.getElementById('bj-tbody').innerHTML=html;
@@ -2636,7 +2649,7 @@ function renderBjTable(){
     if(!tf){ tf=document.createElement('tfoot'); tf.id='bj-tfoot'; tb.appendChild(tf); }
     tf.innerHTML = GT.n ? `<tr class="bj-gtotal"><td colspan="3">총 합계</td><td>모델·색상 ${fmtNum(GT.g)}개</td><td class="num">${fmtNum(GT.n)}개</td>`+
       `<td class="num">${GT.inNull?'-':fmtNum(GT.inQ)}</td><td class="num">${fmtNum(GT.sold)}</td><td class="num"></td><td class="num">${fmtNum(Math.round(GT.m1))}</td>`+pTd(GT.pq?fmtNum(GT.pq):'-')+
-      `<td class="num">${fmtNum(GT.stock)}</td><td class="num">${GT.gro?fmtNum(GT.gro):'-'}</td><td class="num"></td><td class="num">${GT.need>0?fmtNum(GT.need):'-'}</td><td class="num">${GT.po>0?fmtNum(GT.po):'-'}</td><td class="num"></td></tr>` : ''; }
+      `<td class="num">${fmtNum(GT.stock)}</td><td class="num">${GT.gro?fmtNum(GT.gro):'-'}</td><td class="num"></td><td class="num">${GT.need>0?fmtNum(GT.need):'-'}</td><td class="num">${GT.po>0?fmtNum(GT.po):'-'}</td><td class="num">${fmtNum(GT.fin||0)}</td><td class="num"></td><td class="num"></td></tr>` : ''; }
   bjHqThumbs();
   if(BJD.code) bjMarkSel(BJD.code);
   bjAutoPick();
@@ -3172,6 +3185,20 @@ document.getElementById('bj-tbody').addEventListener('change',e=>{
   const sc=document.querySelector('#bj-card .tbl-scroll'), st=sc?sc.scrollTop:0, y=window.scrollY;
   renderBjTable(); if(sc) sc.scrollTop=st; window.scrollTo(0,y);
   if(BJD.code && (BJD.code===code || bjdCodeSet(BJD.code).has(code))) renderBjDetail();   // [2026-12-14] 상세의 「고친 값」 바로 반영
+  // [2026-12-17] 다른 칸을 눌러서 저장된 경우: 표를 다시 그려 눌렀던 칸이 사라지므로, 새로 그린 그 칸으로 다시 들어감
+  const nextCode=state._bjPoClick; state._bjPoClick=null;
+  if(nextCode && nextCode!==code){ const nx=[...document.querySelectorAll('#bj-tbody input.bj-po-in')].find(x=>x.dataset.code===nextCode); if(nx){ nx.focus({preventScroll:true}); nx.select(); } }
+});
+/* [2026-12-17] 발주필요수량 칸을 누르면(포커스) 그 품목이 선택됨 (사용자 요청: 칸만 바뀌고 선택·상세는 위 품목에 남아 헷갈림)
+   분할 보기면 오른쪽 상세도 그 품목으로, 창 모드면 줄 선택 표시만 (팝업은 안 띄움) */
+document.getElementById('bj-tbody').addEventListener('mousedown',e=>{
+  const inp=e.target.closest('input.bj-po-in'); state._bjPoClick = inp ? inp.dataset.code : null;
+}, true);
+document.getElementById('bj-tbody').addEventListener('focusin',e=>{
+  const inp=e.target.closest('input.bj-po-in'); if(!inp) return;
+  const code=inp.dataset.code; if(code===BJD.code) return;
+  if(BJS.mode!=='pop') openBjDetail(code); else bjMarkSel(code);
+  if(inp.isConnected && document.activeElement!==inp){ inp.focus({preventScroll:true}); inp.select(); }
 });
 document.getElementById('bj-tbody').addEventListener('keydown',e=>{
   if(e.key==='Enter' && e.target.closest('input.bj-po-in')){ e.preventDefault(); e.target.blur(); }
@@ -3301,6 +3328,15 @@ document.getElementById('bj-tbody').addEventListener('keydown',e=>{
 document.getElementById('bj-tbody').addEventListener('click',e=>{
   const tr=e.target.closest('tr.bj-total'); if(!tr || !tr.dataset.gkey) return;
   openBjDetail(tr.dataset.gkey);
+});
+/* [2026-12-17] 상품 줄의 아무 칸이나 눌러도 그 줄 선택 (사용자 요청 — 상품코드·발주필요수량 칸만이 아니라)
+   분할 보기면 상세도 그 품목으로, 창 모드면 줄 선택 표시만. 이미지·모델·색상(묶음 칸)과 링크·입력칸·입고예정 숫자는 원래 동작 그대로 */
+document.getElementById('bj-tbody').addEventListener('click',e=>{
+  if(e.target.closest('a,input,button,.bj-po,td.bj-merge')) return;
+  const tr=e.target.closest('tr'); if(!tr || tr.classList.contains('bj-total')) return;
+  const a=tr.querySelector('a.bj-code'); if(!a) return;
+  const code=a.dataset.code; if(code===BJD.code) return;
+  if(BJS.mode!=='pop') openBjDetail(code); else bjMarkSel(code);
 });
 /* [2026-12-11] 조회(F3·Enter)·브랜드 바꾸기 뒤 표가 새로 그려지면, 분할 보기일 때 첫 상품을 자동으로 열고
    입력칸에서 빠져나와 바로 방향키를 쓸 수 있게 함 (사용자 요청). 60초 자동 갱신 때는 하지 않음 */
