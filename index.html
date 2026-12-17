@@ -1030,6 +1030,8 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
 #bj-table th.bj-pcol{width:58px;} #bj-table th.bj-pcol small{font-size:9.5px;letter-spacing:-.3px;}
 #bj-table th.bj-w-m{width:62px;} #bj-table th.bj-w-s{width:48px;}
 #bj-table tbody td.bj-days{white-space:normal;line-height:1.2;word-break:keep-all;}   /* 「판단 보류 (10일)」 등 긴 글자는 두 줄로 → 칸이 넓어지지 않게 */
+/* [2026-12-17] 항목명 밑 기간 표시 (기간 판매와 같은 모양) */
+#bj-table th small.bj-hsub{display:block;font-weight:500;font-size:9.5px;color:var(--text-tertiary);margin-top:2px;letter-spacing:-.3px;white-space:nowrap;}
 #bj-table td.bj-fin{font-weight:600;} #bj-table td.bj-fin-r{color:var(--text-secondary);}
 </style>
 </head>
@@ -1187,7 +1189,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
           <!-- [2026-12-02] 머리글 두 줄: 「현재」(재고·보유개월) · 「발주 후」(발주필요수량·입고예정·보유개월) — 사용자 양식 -->
           <table id="bj-table"><thead><tr class="g1">
             <th rowspan="2">이미지</th><th rowspan="2" class="bj-col-model">모델</th><th rowspan="2">색상</th><th rowspan="2" class="bj-col-code">상품코드</th><th rowspan="2" class="num">사이즈</th>
-            <th rowspan="2" class="num" title="누적 입고수량">누적<br>입고</th><th rowspan="2" class="num" title="누적 판매수량 (첫 판매일부터, 일반판매 + 체험단)">누적<br>판매</th><th rowspan="2" class="num" title="같은 모델·색상 안에서 이 사이즈가 차지하는 누적 판매 비율">판매<br>비율</th><th rowspan="2" class="num" title="월평균 판매 = 하루판매 × 30&#10;하루판매 = 최근 90일 판매(일반판매 + 체험단) ÷ 재고일수(품절일 뺌)&#10;보유개월·발주필요수량이 이 값으로 계산됩니다">월평균<br>판매</th>
+            <th rowspan="2" class="num" title="누적 입고수량">누적<br>입고</th><th rowspan="2" class="num" title="누적 판매수량 (첫 판매일부터, 일반판매 + 체험단)">누적<br>판매<small class="bj-hsub">전체</small></th><th rowspan="2" class="num" title="같은 모델·색상 안에서 이 사이즈가 차지하는 누적 판매 비율">판매<br>비율<small class="bj-hsub">전체</small></th><th rowspan="2" class="num" title="월평균 판매 = 하루판매 × 30&#10;하루판매 = 최근 90일 판매(일반판매 + 체험단) ÷ 재고일수(품절일 뺌)&#10;보유개월·발주필요수량이 이 값으로 계산됩니다">월평균<br>판매<small class="bj-hsub">최근 90일</small></th>
             <th colspan="3" class="num bj-grp">현재</th><th colspan="5" class="num bj-grp bj-grp-after">발주 후</th>
           </tr><tr class="g2">
             <th class="num" title="본사재고 = 리치 + GL 3PL 재고">본사<br>재고</th><th class="num" title="쿠팡 로켓그로스 창고 재고 (주문가능수량)">그로스<br>재고</th><th class="num bj-w-m" title="현재 보유개월 = (본사재고 + 그로스재고) ÷ 하루판매 ÷ 30">보유<br>개월</th>
@@ -1582,7 +1584,17 @@ async function fetchData(initial){
     const res = await fetch(url,{cache:'no-store'});
     if(!res.ok) throw new Error('HTTP '+res.status);
     const buf = await res.arrayBuffer();
+    /* [2026-12-17] A: 60초 갱신 때 받은 파일이 지난번과 같고 날짜도 같으면 다시 계산하지 않음 (사용자 요청 — 매분 멈칫 없애기)
+       자료는 push할 때만 바뀜. 날짜가 바뀌면(자정 넘김) 기준일이 달라지므로 다시 계산 */
+    let key=null;
+    try{ const h=await crypto.subtle.digest('SHA-256', buf);
+      key=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')+'|'+new Date().toDateString(); }catch(e){ key=null; }
+    if(!initial && key && key===state._dataKey){
+      document.getElementById('period').textContent = new Date().toLocaleString('ko-KR',{hour12:false});
+      setLive(true,'실시간 연결 · 60초마다 갱신'); return;
+    }
     parseWorkbook(buf);
+    state._dataKey=key;
     setLive(true,'실시간 연결 · 60초마다 갱신');
   }catch(err){
     if(initial){
@@ -1706,8 +1718,11 @@ function parseWorkbook(buf){
   // 사이드바 브랜드 목록을 먼저 만들고(전역 브랜드를 두 탭 필터에 밀어넣음) 그 다음 렌더링
   buildGlobalBrand();
 
-  buildInvFilters(); renderInv();
-  buildOrdFilters(); renderOrd();
+  /* [2026-12-17] B: 지금 보고 있는 화면만 그림. 안 보이는 화면은 그 탭을 열 때 그림 (state._viewDirty) */
+  state._viewDirty = state._viewDirty || {};
+  const vOn=id=>{ const v=document.getElementById('view-'+id); return !!(v && v.classList.contains('on')); };
+  buildInvFilters(); if(vOn('inv')){ renderInv(); state._viewDirty.inv=false; } else state._viewDirty.inv=true;
+  buildOrdFilters(); if(vOn('ord')){ renderOrd(); state._viewDirty.ord=false; } else state._viewDirty.ord=true;
 
   document.getElementById('loading').classList.remove('on');
   document.getElementById('errorState').classList.remove('on');
@@ -5629,6 +5644,10 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
     document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
     btn.classList.add('active');
     document.getElementById('view-'+btn.dataset.tab).classList.add('on');
+    // [2026-12-17] B: 자료가 바뀐 뒤 아직 안 그린 화면이면 지금 그림
+    const dv=state._viewDirty||{};
+    if(btn.dataset.tab==='inv' && dv.inv){ dv.inv=false; renderInv(); }
+    if(btn.dataset.tab==='ord' && dv.ord){ dv.ord=false; renderOrd(); }
     if(btn.dataset.tab==='promo'){
       if(!state.promo.loaded){ loadPromoSchedule(); loadPromoMemo(); }
       // 탭이 이제 막 보이기 시작한 시점이라, 여기서 다시 맨 아래로 내려야 실제로 적용됨
