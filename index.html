@@ -4099,7 +4099,8 @@ function groupBoth(rows, field){
 function breakdownTooltipLabel(ctx, both, total, extra){
   const label = ctx.label;
   const q = (both.qty[label]||0), a = (both.amt[label]||0);
-  const val = (ctx.parsed && ctx.parsed.x!==undefined) ? ctx.parsed.x : ctx.parsed;
+  // [2026-12-18] 세로 막대(사이즈별·판매처별)는 parsed.x 가 막대 순번(0,1,2…)이라 비중이 0.1% 처럼 틀리게 나왔음 → 막대 값(raw)을 씀
+  const val = (typeof ctx.raw==='number') ? ctx.raw : ((ctx.parsed && ctx.parsed.x!==undefined) ? ctx.parsed.x : ctx.parsed);
   const lines = [];
   // [2026-08-04 추가] 라인업 차트처럼 항목마다 덧붙일 정보(카테고리 등)가 있으면 맨 위에 표시
   if(extra && extra[label]) lines.push(' ' + extra[label]);
