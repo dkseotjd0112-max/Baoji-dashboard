@@ -100,6 +100,7 @@ body{font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-s
 .period{font-size:12px;color:var(--text-secondary);background:rgba(17,17,17,.04);
   border:1px solid var(--border-default);border-radius:var(--radius-full);padding:7px 14px;white-space:nowrap;}
 .period b{color:var(--text-primary);}
+@media (max-width:1270px){#groBadge{display:none !important;}}   /* [2026-12-24] 좁은 창에서는 머리줄이 접히지 않게 숨김 */
 .btn-file{font:600 12px/1 'Pretendard',sans-serif;border:1px solid var(--border-strong);background:rgba(17,17,17,.04);
   color:var(--text-primary);border-radius:var(--radius-full);padding:9px 16px;cursor:pointer;}
 .btn-file:hover{background:rgba(17,17,17,.08);}
@@ -1048,6 +1049,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;}
     <span id="live" class="live"><span class="dot"></span><span id="liveTxt">연결 대기</span></span>
     <!-- 인쇄할 때는 사이드바가 숨겨져서 어느 브랜드를 본 자료인지 알 수 없으므로, 종이에만 찍히는 표시 -->
     <span class="period print-only" id="brandBadge">브랜드 <b id="brandBadgeTxt">전체 브랜드</b></span>
+    <span class="period" id="groBadge" style="display:none">그로스 <b id="groBadgeTxt"></b></span>
     <span class="period">기준 <b id="period">—</b></span>
     <button class="btn-file" id="fileBtn">파일 불러오기</button>
     <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" />
@@ -1578,22 +1580,61 @@ function setLive(on,txt){
   document.getElementById('liveTxt').textContent=txt;
 }
 
+/* [2026-12-24] 그로스 자동 연결: 쿠팡 담당자가 쿠팡 대시보드에 저장하면 NAS가 품번별로 정리해 /api/growth 로 보냄.
+   엑셀(vol5 gib hub)에 든 그로스보다 새것이거나 같을 때만 엑셀의 「로켓그로스판매」 줄과 그로스재고를 통째로 바꿔 끼움(더하지 않으므로 두 번 세지 않음).
+   못 받거나 더 옛날 것이면 엑셀에 든 그로스를 그대로 씀. */
+let groLast=null;
+async function fetchGrowth(){
+  try{
+    const r=await fetch('/api/growth?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok || !/json/.test(r.headers.get('Content-Type')||'')) return groLast;
+    const g=await r.json();
+    groLast = g && g.v===1 && Array.isArray(g.rows) && g.rows.length && g.stock ? g : null;
+  }catch(e){ /* 잠깐 끊기면 지난번 받은 것을 씀 */ }
+  return groLast;
+}
+const GRO_SALE_CH='로켓그로스판매';
+function applyGrowth(g){
+  const exTo=state.ord.reduce((m,o)=>o.channel===GRO_SALE_CH&&o.dateStr>m?o.dateStr:m,'');
+  const use=!!g && g.salesTo>=exTo && g.invAt>=(state.groInvAt||'');
+  if(use){
+    const unit={}; state.ord.forEach(o=>{ if(unit[o.code]===undefined && o.qty) unit[o.code]=o.amount/o.qty; });
+    state.ord=state.ord.filter(o=>o.channel!==GRO_SALE_CH);
+    g.rows.forEach(([ymd,code,exp,qty])=>{
+      const it=state.invByCode[code]; if(!it) return;      // vol5 마스터에 없는 품번은 엑셀과 같게 넣지 않음
+      const d=new Date(Math.floor(ymd/10000), Math.floor(ymd/100)%100-1, ymd%100), price=it.price||0;
+      state.ord.push({ date:d, dateStr:fmtDate(d), ym:fmtDate(d).slice(0,7), code, category:it.category, model:it.model, brand:it.brand,
+        channel:GRO_SALE_CH, type:exp?'체험단':'일반판매', size:it.size, gender:it.gender, qty, price, amount:qty*(unit[code]!==undefined?unit[code]:price) });
+    });
+    state.inv.forEach(it=>{ it.groStock=toNum(g.stock[it.code]); });
+    state.groInvAt=g.invAt;
+  }
+  const to=use?g.salesTo:exTo, el=document.getElementById('groBadge');
+  if(el){
+    el.style.display=to?'':'none';
+    document.getElementById('groBadgeTxt').textContent=`${to.slice(5)}까지`;
+    el.title=`로켓그로스 판매 ${to}까지 · 그로스재고 ${state.groInvAt||'-'} 기준\n`+(use?'쿠팡 대시보드에서 자동으로 받은 자료':'vol5 gib hub로 올린 자료 (자동 자료가 없거나 더 옛날 것)');
+  }
+  state.groAuto=use;
+}
+
 async function fetchData(initial){
   try{
     const url = DATA_URL + '?t=' + Date.now();
     const res = await fetch(url,{cache:'no-store'});
     if(!res.ok) throw new Error('HTTP '+res.status);
     const buf = await res.arrayBuffer();
+    const gro = await fetchGrowth();   // [2026-12-24] 그로스 자동 자료 (못 받으면 엑셀에 든 그로스 그대로)
     /* [2026-12-17] A: 60초 갱신 때 받은 파일이 지난번과 같고 날짜도 같으면 다시 계산하지 않음 (사용자 요청 — 매분 멈칫 없애기)
        자료는 push할 때만 바뀜. 날짜가 바뀌면(자정 넘김) 기준일이 달라지므로 다시 계산 */
     let key=null;
     try{ const h=await crypto.subtle.digest('SHA-256', buf);
-      key=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')+'|'+new Date().toDateString(); }catch(e){ key=null; }
+      key=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')+'|'+new Date().toDateString()+'|'+(gro?gro.at+'|'+gro.salesTo+'|'+gro.invAt:''); }catch(e){ key=null; }
     if(!initial && key && key===state._dataKey){
       document.getElementById('period').textContent = new Date().toLocaleString('ko-KR',{hour12:false});
       setLive(true,'실시간 연결 · 60초마다 갱신'); return;
     }
-    parseWorkbook(buf);
+    parseWorkbook(buf, gro);
     state._dataKey=key;
     setLive(true,'실시간 연결 · 60초마다 갱신');
   }catch(err){
@@ -1617,7 +1658,7 @@ function sheetToRows(wb, name){
   return XLSX.utils.sheet_to_json(ws,{defval:''});
 }
 
-function parseWorkbook(buf){
+function parseWorkbook(buf, gro){
   const wb = XLSX.read(buf,{type:'array',cellDates:true});
   const rawInv = sheetToRows(wb, SHEET_INV);
   const rawOrd = sheetToRows(wb, SHEET_ORD);
@@ -1705,6 +1746,7 @@ function parseWorkbook(buf){
       channel:r['판매처']||'', type:r['출고유형']||'', size:r['사이즈']||'', gender:r['성별']||'',
       qty, price, amount };
   }).filter(r=>r.date);
+  applyGrowth(gro||null);
   if(!state._typeInit && state.ord.length){ state._typeInit=true; if(state.ordFilters.type==='ALL') state.ordFilters.type=ordTypeDefault(); }
 
   document.getElementById('period').textContent = new Date().toLocaleString('ko-KR',{hour12:false});

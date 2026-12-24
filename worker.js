@@ -97,6 +97,13 @@ const PROMO_DETAIL_CSV_URL =
 // 크기 방지 목적 - 완전한 보관이 필요하면 사용자가 "메모장으로 내보내기" 버튼으로 그때그때
 // txt 파일로 백업하면 됨).
 const PROMO_MEMO_KV_KEY = '__promo_memo__';
+
+// [2026-12-24 추가] 쿠팡 로켓그로스 판매·재고 자동 연결. 회사 NAS(스몰 서버)가 품번별로 정리한 자료를
+// POST /api/growth 로 보내면 KV에 넣어 두고, 로그인한 대시보드가 GET /api/growth 로 받아 data.xlsx와 합침.
+// 보내는 쪽 확인 = KV의 "__growth_key__" 값과 같은 비밀키 (이 키가 없으면 받지 않음).
+const GROWTH_KV_KEY = '__growth__';
+const GROWTH_KEY_KV_KEY = '__growth_key__';
+const GROWTH_MAX_BYTES = 2000000;
 const PROMO_MEMO_MAX_LEN = 1000; // 메모 한 건당 최대 글자수
 const PROMO_MEMO_MAX_ENTRIES = 300; // 이 개수를 넘으면 오래된 항목부터 자동 삭제
 
@@ -134,6 +141,11 @@ export default {
     // 실제 데이터 파일 이름으로의 직접 접근은 항상 차단
     if (url.pathname === '/data_admin.xlsx' || url.pathname === '/data_general.xlsx') {
       return new Response('Not Found', { status: 404 });
+    }
+
+    // [2026-12-24] 그로스 자료 받기: 로그인 대신 비밀키로 확인 (사람이 아니라 NAS가 보냄)
+    if (url.pathname === '/api/growth' && request.method === 'POST') {
+      return handleGrowthPost(request, env);
     }
 
     // ---- 여기부터는 로그인 여부를 반드시 확인 ----
@@ -194,6 +206,12 @@ export default {
       return handlePromoMemoPost(request, env, session);
     }
 
+    // [2026-12-24] 그로스 자료 주기 (로그인한 사람만)
+    if (url.pathname === '/api/growth' && request.method === 'GET') {
+      const raw = await env.USERS.get(GROWTH_KV_KEY);
+      return new Response(raw || 'null', { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
+
     // [2026-12-14 추가] 재고표 엑셀에 상품 사진 넣기용 이미지 프록시. 사진 서버(cafe24 등)가
     // 다른 사이트에서 사진 내용을 읽는 것(CORS)을 막고 있어서, 이 Worker가 대신 가져와 같은 출처로 돌려줌.
     // 정해진 사진 서버 주소만 허용(아무 주소나 가져오는 통로가 되지 않게).
@@ -205,6 +223,39 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+async function sha256Bytes(text) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+}
+
+// 자료 모양 확인: { v:1, salesTo:'YYYY-MM-DD', invAt:'YYYY-MM-DD HH:MM', rows:[[날짜숫자, 상품코드, 0|1, 수량]], stock:{상품코드:수량} }
+function growthValid(g) {
+  return !!g && g.v === 1 && /^\d{4}-\d{2}-\d{2}$/.test(g.salesTo) && /^\d{4}-\d{2}-\d{2}/.test(g.invAt)
+    && Array.isArray(g.rows) && g.rows.length > 0
+    && g.rows.every((r) => Array.isArray(r) && r.length === 4 && r[0] > 20000000 && r[0] < 21000000 && typeof r[1] === 'string' && (r[2] === 0 || r[2] === 1) && Number.isFinite(r[3]))
+    && !!g.stock && typeof g.stock === 'object' && !Array.isArray(g.stock) && Object.values(g.stock).every((v) => Number.isFinite(v));
+}
+
+async function handleGrowthPost(request, env) {
+  const want = ((await env.USERS.get(GROWTH_KEY_KV_KEY)) || '').trim();
+  const got = (request.headers.get('Authorization') || '').replace(/^Bearer /, '').trim();
+  if (want.length < 32 || !got) return jsonError('허용되지 않은 요청입니다.', 401);
+  const [a, b] = await Promise.all([sha256Bytes(want), sha256Bytes(got)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  if (diff) return jsonError('허용되지 않은 요청입니다.', 401);
+  const text = await request.text();
+  if (text.length > GROWTH_MAX_BYTES) return jsonError('자료가 너무 큽니다.', 413);
+  let g;
+  try {
+    g = JSON.parse(text);
+  } catch (e) {
+    return jsonError('요청 형식이 올바르지 않습니다.', 400);
+  }
+  if (!growthValid(g)) return jsonError('자료 모양이 올바르지 않습니다.', 400);
+  await env.USERS.put(GROWTH_KV_KEY, JSON.stringify({ v: 1, salesTo: g.salesTo, invAt: g.invAt, rows: g.rows, stock: g.stock, unlinked: g.unlinked || 0, at: Date.now() }));
+  return aiJson({ ok: true, rows: g.rows.length });
+}
 
 const IMG_PROXY_HOSTS = ['ecimg.cafe24img.com', 'idoogenkorea.cafe24.com', 'image.coupangcdn.com'];
 async function handleImgProxy(url) {
@@ -249,7 +300,8 @@ async function handleLogin(request, env) {
 
   // "__session_secret__"는 세션 서명용 비밀키 저장 전용 키이므로, 혹시라도 같은 이름의
   // 아이디로 로그인을 시도하는 경우를 대비해 항상 차단합니다.
-  if (username === SESSION_SECRET_KV_KEY) {
+  // [2026-12-24] 사용자 계정이 아닌 저장 키("__"로 시작하는 것)는 모두 막음
+  if (username === SESSION_SECRET_KV_KEY || username.startsWith('__')) {
     return jsonError('아이디 또는 비밀번호가 올바르지 않습니다.', 401);
   }
 
